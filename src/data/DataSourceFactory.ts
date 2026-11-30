@@ -89,8 +89,8 @@ export class DataSourceFactory {
     ];
 
     const colors = [
-      '#3B82F6', '#10B981', '#F59E0B', '#EF4444',
-      '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16',
+      '#1D4ED8', '#047857', '#B45309', '#B91C1C',
+      '#6D28D9', '#BE185D', '#0E7490', '#4D7C0F',
     ];
 
     for (let i = 0; i < count; i++) {

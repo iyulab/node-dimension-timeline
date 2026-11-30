@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **The sample data's bar colors carry their white label.** `DataSourceFactory.createSampleData` drew its bars in colors as light as amber and lime, where the white label read 2.1:1 to 2.5:1; its palette is now the darker shades of the same eight hues, every one at least 4.5:1 against white. Only the generated sample changes; a task's own `color` is drawn as given.
+
 ## [0.6.0] - 2026-11-29
 
 ### Fixed
