@@ -804,8 +804,7 @@ export class DimensionTimeline<T = unknown> extends LitElement {
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
       this.viewportManager.handleWheelZoom(e.deltaY, x, y);
-      this.scale = this.viewportManager.scaleUnit;
-      this.recalculateLayout();
+      this.applyZoom();
     } else if (e.shiftKey) {
       // Shift+휠: 좌우 스크롤
       this.viewportManager.scrollBy(e.deltaY, 0);
@@ -820,13 +819,17 @@ export class DimensionTimeline<T = unknown> extends LitElement {
   };
 
   private handleZoomIn(): void {
-    this.viewportManager.zoomIn();
-    this.scale = this.viewportManager.scaleUnit;
+    if (this.viewportManager.zoomIn()) this.applyZoom();
   }
 
   private handleZoomOut(): void {
-    this.viewportManager.zoomOut();
+    if (this.viewportManager.zoomOut()) this.applyZoom();
+  }
+
+  /** 배율이 바뀐 뒤 — 막대는 레이아웃 때의 배율로 x · 폭을 가지므로 다시 놓는다(단추 · Ctrl+휠 공통). */
+  private applyZoom(): void {
     this.scale = this.viewportManager.scaleUnit;
+    this.recalculateLayout();
   }
 
   // =========================================================================

@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **Task bars move with the axis when the zoom buttons are used.** The zoom-in and zoom-out buttons rescaled the time axis
+  but left every bar at the position and width it had at the previous zoom, so bars no longer lined up with their times
+  (Ctrl+wheel zoom already laid them out again). Both paths now lay the bars out after the scale changes.
+
 ## [0.6.0] - 2026-11-29
 
 ### Fixed
