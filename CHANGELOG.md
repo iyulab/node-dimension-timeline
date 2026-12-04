@@ -8,6 +8,13 @@
   but left every bar at the position and width it had at the previous zoom, so bars no longer lined up with their times
   (Ctrl+wheel zoom already laid them out again). Both paths now lay the bars out after the scale changes.
 
+### Changed
+
+- **A week cell on the axis's top row is named by its first day, not by its month.** At the day scale the top row holds
+  weeks; a week that starts on Nov 30 and runs into December was labelled `Nov 2026` (`2026년 11월`), so days in December sat
+  under November. It now reads `Week of Nov 30, 2026` (`2026년 11월 30일 주`). The month scale's top row is unchanged. Apps
+  that pass their own `labels.axisLabel` are not affected.
+
 ## [0.6.0] - 2026-11-29
 
 ### Fixed
