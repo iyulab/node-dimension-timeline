@@ -251,3 +251,35 @@ describe('선택 이벤트는 사용자 상호작용만 낸다', () => {
     expect(el.selectedTaskId).toBe('t1');
   });
 });
+
+describe('확대/축소 단추 — 막대가 새 배율로 다시 놓인다', () => {
+  type Canvas = HTMLElement & {
+    getTaskById(id: string): { layoutedTask: { x: number; width: number; task: { start: Date; end: Date } } } | undefined;
+  };
+  type Scaled = { viewportManager: { timeScale: { dateToX(d: Date): number } } };
+
+  const barAgainstAxis = (el: Timeline) => {
+    const lt = (el.shadowRoot!.querySelector('d-timeline-canvas') as Canvas).getTaskById('t1')!.layoutedTask;
+    const axis = (el as unknown as Scaled).viewportManager.timeScale;
+    const x = axis.dateToX(lt.task.start);
+    return { bar: { x: lt.x, width: lt.width }, axis: { x, width: axis.dateToX(lt.task.end) - x } };
+  };
+
+  for (const [name, index] of [['확대', 0], ['축소', 1]] as const) {
+    it(`🔴${name} 단추 뒤 막대의 x · 폭이 시간축의 그 작업 시각과 같다(Ctrl+휠과 같은 결과)`, async () => {
+      const el = await mount({ width: 900, scale: 'hour' }); // 막대가 최소 폭보다 넓은 배율 — 폭도 잴 수 있게
+      const before = barAgainstAxis(el);
+      expect(before.axis.width, '막대가 최소 폭에 걸리지 않는다').toBeGreaterThan(40);
+      expect(before.bar.x).toBeCloseTo(before.axis.x, 3);
+
+      (el.shadowRoot!.querySelectorAll('.zoom-button')[index] as HTMLButtonElement).click();
+      await el.updateComplete;
+      await frame();
+
+      const after = barAgainstAxis(el);
+      expect(after.axis.width, '단추가 배율을 바꿨다(공허 통과 방지)').not.toBeCloseTo(before.axis.width, 3);
+      expect(after.bar.x, '막대 x').toBeCloseTo(after.axis.x, 3);
+      expect(after.bar.width, '막대 폭').toBeCloseTo(after.axis.width, 3);
+    });
+  }
+});

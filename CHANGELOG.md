@@ -5,6 +5,16 @@
 ### Fixed
 
 - **The sample data's bar colors carry their white label.** `DataSourceFactory.createSampleData` drew its bars in colors as light as amber and lime, where the white label read 2.1:1 to 2.5:1; its palette is now the darker shades of the same eight hues, every one at least 4.5:1 against white. Only the generated sample changes; a task's own `color` is drawn as given.
+- **Task bars move with the axis when the zoom buttons are used.** The zoom-in and zoom-out buttons rescaled the time axis
+  but left every bar at the position and width it had at the previous zoom, so bars no longer lined up with their times
+  (Ctrl+wheel zoom already laid them out again). Both paths now lay the bars out after the scale changes.
+
+### Changed
+
+- **A week cell on the axis's top row is named by its first day, not by its month.** At the day scale the top row holds
+  weeks; a week that starts on Nov 30 and runs into December was labelled `Nov 2026` (`2026년 11월`), so days in December sat
+  under November. It now reads `Week of Nov 30, 2026` (`2026년 11월 30일 주`). The month scale's top row is unchanged. Apps
+  that pass their own `labels.axisLabel` are not affected.
 
 ## [0.6.0] - 2026-11-29
 

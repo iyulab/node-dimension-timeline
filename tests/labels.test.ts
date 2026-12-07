@@ -67,6 +67,8 @@ describe('axis labels', () => {
     const en = resolveLabels().axisLabel;
     expect(en(at, 'day', true)).toBe('Oct 23');
     expect(en(at, 'month', true)).toBe('Oct 2026');
+    // 주 칸은 달을 걸칠 수 있어 달 이름이 아니라 그 주의 첫날로 부른다
+    expect(en(new Date(2026, 10, 30), 'week', true)).toBe('Week of Nov 30, 2026');
     expect(en(at, 'hour', true)).toBe('10/23 14:00');
     expect(en(at, '12hour', false)).toBe('2 PM');
     expect(en(at, 'day', false)).toBe('23 (Fri)');
@@ -77,6 +79,7 @@ describe('axis labels', () => {
     const ko = resolveLabels(undefined, 'ko').axisLabel;
     expect(ko(at, 'day', true)).toBe('10월 23일');
     expect(ko(at, 'month', true)).toBe('2026년 10월');
+    expect(ko(new Date(2026, 10, 30), 'week', true)).toBe('2026년 11월 30일 주');
     expect(ko(at, 'hour', true)).toBe('10/23 14시');
     expect(ko(at, '12hour', false)).toBe('오후 2시');
     expect(ko(at, 'day', false)).toBe('23 (금)');

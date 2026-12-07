@@ -12,6 +12,7 @@ const pad = (n: number) => n.toString().padStart(2, '0');
 
 const enMonthDay = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' });
 const enMonthYear = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric' });
+const enFullDate = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' });
 const enWeekday = new Intl.DateTimeFormat('en', { weekday: 'short' });
 
 /** 기본 시간축 눈금 문구(영어) */
@@ -23,6 +24,8 @@ export function defaultAxisLabel(date: Date, unit: TimeScaleUnit, primary: boole
       case 'day':
         return enMonthDay.format(date);
       case 'week':
+        // 주 칸은 달을 걸칠 수 있다 — 달 이름만 쓰면 다음 달이 대부분인 주가 앞 달로 읽힌다. 주를 그 첫날로 부른다.
+        return `Week of ${enFullDate.format(date)}`;
       case 'month':
         return enMonthYear.format(date);
       default:
@@ -132,6 +135,7 @@ registerTimelineLabels('ko', {
         case 'day':
           return `${date.getMonth() + 1}월 ${date.getDate()}일`;
         case 'week':
+          return `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일 주`;
         case 'month':
           return `${date.getFullYear()}년 ${date.getMonth() + 1}월`;
         default:
