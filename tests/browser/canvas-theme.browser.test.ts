@@ -63,11 +63,20 @@ function pixel(inner: HTMLCanvasElement, x: number, y: number): [number, number,
   return [d[0], d[1], d[2]];
 }
 
-/** 빈 곳(맨 아래 오른쪽) — 바탕만 칠해진 자리 */
-const background = (el: Timeline) => {
+/**
+ * 빈 곳(맨 아래 오른쪽)의 바탕색 — 한 점이 아니라 가로 구간에서 가장 많은 색이다.
+ * 격자선의 자리는 지금 시각의 «분» 을 따라 움직여, 한 점만 재면 어떤 분에는 바탕이 아니라 격자선을 잰다.
+ */
+const background = (el: Timeline): [number, number, number] => {
   const { inner } = canvasOf(el);
   const r = inner.getBoundingClientRect();
-  return pixel(inner, r.width - 7, r.height - 7);
+  const counts = new Map<string, number>();
+  for (let dx = 7; dx < 28; dx++) {
+    const key = pixel(inner, r.width - dx, r.height - 7).join(',');
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const [most] = [...counts].sort((x, y) => y[1] - x[1])[0];
+  return most.split(',').map(Number) as [number, number, number];
 };
 
 /** 막대의 왼쪽 아래 안쪽 — 글자 · 진행 막대가 닿지 않는 자리 */
