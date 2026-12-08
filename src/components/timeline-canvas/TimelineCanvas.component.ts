@@ -142,6 +142,8 @@ export class TimelineCanvas<T = unknown> extends LitElement {
     // 문서에서 떼었다 다시 붙인 요소 — 테마 감시는 떼질 때 멈췄다
     if (this.renderer) this.watchTheme();
 
+    // 관찰자가 없는 곳(레이아웃이 없는 시험 환경 — jsdom)에는 따라갈 크기도 없다.
+    if (typeof ResizeObserver === 'undefined') return;
     this.resizeObserver = new ResizeObserver(entries => {
       for (const entry of entries) {
         const { width, height } = entry.contentRect;
