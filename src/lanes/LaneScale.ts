@@ -112,8 +112,9 @@ export interface LabelPlacement {
 /**
  * Places marker labels so they do not run past the edges or over each other.
  *
- * Each label wants to sit after its line (`end` side). One that would run past the right edge flips to `start`; one
- * that still overlaps a label already placed on its row steps up a row. Positions and widths are in pixels.
+ * Each label wants to sit after its line (`end` side). One that would run past the right edge, or across another
+ * marker's line, flips to `start` when it is clear there; one that still overlaps a label already placed on its row
+ * steps up a row. Positions and widths are in pixels.
  */
 export function placeMarkerLabels(
   markers: { id: string; x: number; labelWidth: number }[],
@@ -129,15 +130,20 @@ export function placeMarkerLabels(
     let placed: LabelPlacement | null = null;
     for (let row = 0; !placed; row++) {
       const taken = (rows[row] ??= []);
-      for (const side of sides) {
-        if ((side === 'end' && !fitsEnd && fitsStart) || (side === 'start' && !fitsStart)) continue;
-        const from = side === 'end' ? m.x + gap : m.x - gap - m.labelWidth;
-        const to = from + m.labelWidth;
-        if (taken.every((t) => to + gap <= t.from || from >= t.to + gap)) {
-          taken.push({ from, to });
-          placed = { id: m.id, side, row };
-          break;
+      // First a side where the text crosses no other line, then any side that is free.
+      for (const clear of [true, false]) {
+        for (const side of sides) {
+          if ((side === 'end' && !fitsEnd && fitsStart) || (side === 'start' && !fitsStart)) continue;
+          const from = side === 'end' ? m.x + gap : m.x - gap - m.labelWidth;
+          const to = from + m.labelWidth;
+          if (clear && markers.some((o) => o !== m && o.x > from && o.x < to)) continue;
+          if (taken.every((t) => to + gap <= t.from || from >= t.to + gap)) {
+            taken.push({ from, to });
+            placed = { id: m.id, side, row };
+            break;
+          }
         }
+        if (placed) break;
       }
     }
     out.push(placed);

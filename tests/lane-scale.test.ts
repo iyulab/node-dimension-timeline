@@ -104,6 +104,15 @@ describe('laneBox', () => {
 });
 
 describe('placeMarkerLabels', () => {
+  test('a label does not cross the line of the marker after it: it flips to the start side', () => {
+    // «today» at 500 and «due» at 530: after its line, today's text would run through the due line.
+    const placed = placeMarkerLabels([{ id: 'today', x: 500, labelWidth: 60 }, { id: 'due', x: 530, labelWidth: 60 }], 800);
+    expect(placed.find((p) => p.id === 'today')).toEqual({ id: 'today', side: 'start', row: 0 });
+    expect(placed.find((p) => p.id === 'due')).toEqual({ id: 'due', side: 'end', row: 0 });
+    // With no room on the start side it stays after its line, as before.
+    expect(placeMarkerLabels([{ id: 'a', x: 20, labelWidth: 60 }, { id: 'b', x: 50, labelWidth: 60 }], 800)[0]).toEqual({ id: 'a', side: 'end', row: 0 });
+  });
+
   test('a label sits after its line when there is room', () => {
     expect(placeMarkerLabels([{ id: 'now', x: 100, labelWidth: 60 }], 400)).toEqual([{ id: 'now', side: 'end', row: 0 }]);
   });
