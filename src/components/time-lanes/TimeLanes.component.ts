@@ -55,6 +55,7 @@ const slotId = (id: string) => id.replace(/[^\w-]/g, '_');
  * @cssprop --d-lanes-lane-rule - Border between lanes. Default none.
  * @cssprop --d-lanes-now-color - Colour of the `now` tone. Default the text colour.
  * @cssprop --d-lanes-around-space - Room above and below a track for labels placed around the bars. Default `22px`.
+ * @cssprop --d-lanes-under-space - Room under the main track for labels written below their bars (`label-overflow="below"`). Default `20px`.
  * @cssprop --d-lanes-stack-row - Minimum row height of the stacked list. Default `34px`.
  */
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- typed event listeners (the interface below): the merged overloads are implemented by EventTarget
@@ -92,6 +93,13 @@ export class TimeLanes extends LitElement {
    * `around`: the label above the bar and the caption below it, hidden for a bar too narrow to carry them.
    */
   @property({ type: String, attribute: 'label-placement' }) labelPlacement: 'inside' | 'around' = 'inside';
+
+  /**
+   * What becomes of a label that fits neither in its bar nor as the short one (`label-placement="inside"`). `hide`
+   * (default): the bar shows no text and the tip names it. `below`: the label is written under the bar, from the
+   * bar's start, unless it would run into the label written before it or past the end of the lane.
+   */
+  @property({ type: String, attribute: 'label-overflow' }) labelOverflow: 'hide' | 'below' = 'hide';
 
   /** Where the tick labels sit. */
   @property({ type: String, attribute: 'axis-edge' }) axisEdge: 'top' | 'bottom' = 'top';
@@ -196,7 +204,7 @@ export class TimeLanes extends LitElement {
     const segs = [...this.renderRoot.querySelectorAll<HTMLElement>('.plot .seg')];
     const around = this.labelPlacement === 'around';
     if (!around) for (const seg of segs) if (seg.dataset.fit !== 'long') seg.dataset.fit = 'long';
-    const fits = segs.map((seg): 'long' | 'short' | 'none' => {
+    const fits = segs.map((seg): 'long' | 'short' | 'none' | 'under' => {
       if (around) {
         // Around the bar the text may run past the segment, but not into the next one's text.
         const next = seg.nextElementSibling instanceof HTMLElement && seg.nextElementSibling.classList.contains('seg') ? seg.nextElementSibling : null;
@@ -211,6 +219,16 @@ export class TimeLanes extends LitElement {
       const short = seg.querySelector<HTMLElement>('.short');
       return short && short.offsetWidth + 4 <= room ? 'short' : 'none';
     });
+    if (!around && this.labelOverflow === 'below') {
+      // Under the bar a label may run past its segment, but not into the one written before it in the same track.
+      const taken = new Map<Element, number>();
+      const boxes = segs.map((seg, k) => ({ k, track: seg.parentElement, from: seg.offsetLeft, width: seg.querySelector<HTMLElement>('.under')?.offsetWidth ?? 0 }));
+      for (const b of boxes.filter((x) => fits[x.k] === 'none' && x.track && x.width).sort((x, y) => x.from - y.from)) {
+        if (b.from < (taken.get(b.track!) ?? -Infinity) || b.from + b.width > b.track!.clientWidth) continue;
+        taken.set(b.track!, b.from + b.width + 6);
+        fits[b.k] = 'under';
+      }
+    }
     segs.forEach((seg, k) => {
       if (seg.dataset.fit !== fits[k]) seg.dataset.fit = fits[k];
     });
@@ -237,7 +255,7 @@ export class TimeLanes extends LitElement {
     this._emitFocus({ kind, id });
     // A bar too narrow for its label still has to say what it is.
     const el = e.currentTarget as HTMLElement;
-    if (!description && kind === 'segment' && el.dataset.fit && el.dataset.fit !== 'long') description = el.getAttribute('aria-label') ?? undefined;
+    if (!description && kind === 'segment' && (el.dataset.fit === 'short' || el.dataset.fit === 'none')) description = el.getAttribute('aria-label') ?? undefined;
     if (!description) return;
     const root = this.renderRoot.querySelector<HTMLElement>('.root')!;
     const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -319,7 +337,9 @@ export class TimeLanes extends LitElement {
             : nothing}`
         : html`${s.changed ? html`<span class="dot"></span>` : nothing}${s.label
             ? html`<span class="txt long">${s.label}${s.caption ? html`<small>${s.caption}</small>` : nothing}</span>`
-            : nothing}${s.shortLabel ? html`<span class="txt short">${s.shortLabel}</span>` : nothing}`;
+            : nothing}${s.shortLabel ? html`<span class="txt short">${s.shortLabel}</span>` : nothing}${this.labelOverflow === 'below' && s.label
+            ? html`<span class="under">${s.label}</span>`
+            : nothing}`;
     return html`<button
       type="button"
       class="seg"
@@ -453,7 +473,7 @@ export class TimeLanes extends LitElement {
         ${this.bands.filter((b) => b.lane === undefined || b.lane === lane.id).map((b) => this._band(scale, b))}
         ${rules.map((t) => html`<div class="rule" style=${styleMap({ insetInlineStart: pct(scale.at(t.at)) })}></div>`)}
         ${tracks.map(
-          (track) => html`<div class="track" data-track=${track.id} style=${styleMap({ '--_size': track.size ? `${track.size}px` : undefined })}>
+          (track) => html`<div class="track" data-track=${track.id} ?data-main=${track.id === last} style=${styleMap({ '--_size': track.size ? `${track.size}px` : undefined })}>
             ${segments.filter((s) => (s.track ?? last) === track.id).map((s) => this._segment(scale, s))}
           </div>`,
         )}
@@ -494,6 +514,7 @@ export class TimeLanes extends LitElement {
       aria-label=${this.label || nothing}
       aria-describedby=${this.summary ? 'summary' : nothing}
       data-labels=${this.labelPlacement}
+      data-overflow=${this.labelOverflow}
       ?data-headless=${headless}
       ?data-dim=${!!this.highlight}
       @keydown=${this._onKeydown}

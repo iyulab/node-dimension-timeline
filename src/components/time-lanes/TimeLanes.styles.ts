@@ -435,6 +435,31 @@ export const styles = css`
     justify-content: center;
   }
 
+  /* a label that fits no way inside is written under its bar */
+  .seg .under {
+    position: absolute;
+    inset-block-start: calc(100% + 4px);
+    inset-inline-start: 0;
+    white-space: nowrap;
+    font-size: var(--u-text-caption-size, 12px);
+    font-weight: 500;
+    color: var(--_weak);
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .seg[data-fit='under'] .under {
+    visibility: visible;
+  }
+  .seg[data-fit='under'] .long {
+    display: none;
+  }
+  .seg[data-fit='under'] {
+    padding-inline: 2px;
+  }
+  .root[data-overflow='below'] .track[data-main] {
+    margin-block-end: var(--d-lanes-under-space, 20px);
+  }
+
   /* labels around the bar: name above, caption below, both anchored to the segment start */
   .around {
     position: absolute;

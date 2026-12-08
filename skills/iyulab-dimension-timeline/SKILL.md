@@ -198,6 +198,7 @@ shifts and weekends arrive as ticks and bands.
 | `bands` | `LaneBand[]` | `[]` | Stretches behind the bars: `off`, `past`, `window`, `slack`, `clash`, `unknown` |
 | `highlight` | `string[] \| null` | `null` | Segment ids to keep at full strength; the others dim |
 | `labelPlacement` (`label-placement`) | `'inside' \| 'around'` | `'inside'` | Text in the bar, or the label above and the caption below it |
+| `labelOverflow` (`label-overflow`) | `'hide' \| 'below'` | `'hide'` | A label that fits no way in its bar: left out, or written under the bar |
 | `axisEdge` (`axis-edge`) | `'top' \| 'bottom'` | `'top'` | Where the tick labels sit |
 | `stackBelow` (`stack-below`) | `number` | `0` | Below this width a single lane is drawn as a list; `0` never |
 
@@ -205,7 +206,8 @@ shifts and weekends arrive as ticks and bands.
   bar shows no text (a slim bar, a bucket with `value`). `description` is read after the name and shown in a tip on hover
   and focus. A segment with `inert: true` is decoration (a plan outline): not focusable, not in the accessibility tree.
 - **Text that does not fit.** Inside a bar the `label` gives way to `shortLabel`, then to nothing; the tip then says what
-  the bar is.
+  the bar is. With `label-overflow="below"` the label is written under the bar instead, from the bar's start — unless it
+  would run into the label written before it or past the end of the lane, and then the tip names the bar as before.
 - **Tones** are `neutral`, `accent`, `now`, `success`, `warning`, `danger`, `muted`; **shapes** are `fill`, `outline`,
   `dashed`, `hatched`. State is never carried by colour alone: use a shape, `progress`, or a label with it.
 - **Events**: `item-focus` (`{ kind, id }`, or `null` when the pointer or focus leaves) and `segment-activate` (`{ id }`).
@@ -213,7 +215,7 @@ shifts and weekends arrive as ticks and bands.
   and End to the ends of the lane, Enter or Space activates.
 - **Slots**: `corner`, `head-{laneId}`, `end-{laneId}`, `detail-{laneId}`, `empty`.
 - **Styling**: `--d-lanes-bar-size`, `--d-lanes-slim-size`, `--d-lanes-track-gap`, `--d-lanes-lane-padding`,
-  `--d-lanes-bar-radius`, `--d-lanes-head-width`, `--d-lanes-lane-rule`, `--d-lanes-now-color`; colours follow the
+  `--d-lanes-bar-radius`, `--d-lanes-under-space`, `--d-lanes-head-width`, `--d-lanes-lane-rule`, `--d-lanes-now-color`; colours follow the
   `@iyulab/components` tokens when they are present and fall back to built-in ones.
 - The scale is exported for an app that draws beside the element: `createLaneScale(axis)`, `laneBox(scale, start, end)`.
 - This element shows; it does not select, move or resize anything yet. React: `TimeLanesReact` from

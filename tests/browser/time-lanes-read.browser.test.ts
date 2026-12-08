@@ -304,6 +304,47 @@ describe('d-time-lanes — keyboard', () => {
     ];
   };
 
+  it('label-overflow="below" writes a label that does not fit under its bar, and never over the one before it', async () => {
+    const setup = (overflow: 'hide' | 'below') => (el: TimeLanes) => {
+      el.labelOverflow = overflow;
+      el.axis = { start: 0, end: 100 };
+      el.lanes = [{ id: 'a' }];
+      el.segments = [
+        { id: 'narrow', lane: 'a', start: 0, end: 3, label: 'Intake check' },
+        { id: 'crowded', lane: 'a', start: 4, end: 7, label: 'Proof' },
+        { id: 'wide', lane: 'a', start: 20, end: 60, label: 'Print' },
+        { id: 'far', lane: 'a', start: 70, end: 73, label: 'Ship' },
+      ];
+    };
+    const el = await mount(600, setup('below'));
+    const under = (id: string) => seg(el, id).querySelector<HTMLElement>('.under')!;
+    const shown = (id: string) => getComputedStyle(under(id)).visibility === 'visible';
+
+    // The narrow bar's name is under it, starting where the bar starts; the wide bar keeps its name inside.
+    expect(seg(el, 'narrow').dataset.fit).toBe('under');
+    expect(shown('narrow')).toBe(true);
+    expect(under('narrow').getBoundingClientRect().top).toBeGreaterThanOrEqual(seg(el, 'narrow').getBoundingClientRect().bottom);
+    expect(Math.abs(under('narrow').getBoundingClientRect().left - seg(el, 'narrow').getBoundingClientRect().left)).toBeLessThan(1.5);
+    expect(seg(el, 'wide').dataset.fit).toBe('long');
+    expect(shown('wide')).toBe(false);
+    // The next narrow bar starts inside the first one's label: it stays unnamed rather than overprint it.
+    expect(under('narrow').getBoundingClientRect().right).toBeGreaterThan(seg(el, 'crowded').getBoundingClientRect().left);
+    expect(seg(el, 'crowded').dataset.fit).toBe('none');
+    expect(shown('crowded')).toBe(false);
+    // Further along there is room again.
+    expect(seg(el, 'far').dataset.fit).toBe('under');
+    // The lane grows to hold the row of labels: nothing written under a bar leaves the lane.
+    expect(under('far').getBoundingClientRect().bottom).toBeLessThanOrEqual(plot(el, 'a').getBoundingClientRect().bottom + 0.5);
+    // The accessible name does not depend on where the text is drawn.
+    const names = (await axTree()).filter((n) => !n.ignored && n.role?.value === 'button').map((n) => n.name?.value);
+    expect(names).toEqual(expect.arrayContaining(['Intake check', 'Proof', 'Print', 'Ship']));
+
+    document.body.replaceChildren();
+    const plain = await mount(600, setup('hide'));
+    expect(seg(plain, 'narrow').dataset.fit).toBe('none');
+    expect(seg(plain, 'narrow').querySelector('.under')).toBeNull();
+  });
+
   it('Tab stops once inside the element; arrows move along a lane and stop at its ends', async () => {
     const el = await mount(800, twoLanes);
     const seen: (string | null)[] = [];
