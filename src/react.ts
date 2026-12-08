@@ -12,6 +12,7 @@ import { createComponent, type EventName } from '@lit/react';
 
 import { DimensionTimeline } from './components/DimensionTimeline.js';
 import type { TimelineEventMap } from './events/TimelineEvents.js';
+import { TimeLanes, type TimeLanesEventMap } from './components/time-lanes/TimeLanes.js';
 
 /**
  * `TimelineEventMap` → React `onXxx` 속성.
@@ -47,5 +48,24 @@ export const DimensionTimelineReact = createComponent({
   react: React,
   events: TIMELINE_EVENTS as {
     [K in keyof typeof TIMELINE_EVENTS]: EventName<TimelineEventMap[(typeof TIMELINE_EVENTS)[K]]>;
+  },
+});
+
+const LANES_EVENTS = {
+  onItemFocus: 'item-focus',
+  onSegmentActivate: 'segment-activate',
+} as const satisfies Record<string, keyof TimeLanesEventMap>;
+
+type UncoveredLaneEvents = Exclude<keyof TimeLanesEventMap, (typeof LANES_EVENTS)[keyof typeof LANES_EVENTS]>;
+const _laneEventsAreExhaustive: UncoveredLaneEvents extends never ? true : UncoveredLaneEvents = true;
+void _laneEventsAreExhaustive;
+
+/** `<d-time-lanes>` 의 React 컴포넌트 — 이벤트는 `TimeLanesEventMap` 전부를 `onXxx` 로 받는다. */
+export const TimeLanesReact = createComponent({
+  tagName: 'd-time-lanes',
+  elementClass: TimeLanes,
+  react: React,
+  events: LANES_EVENTS as {
+    [K in keyof typeof LANES_EVENTS]: EventName<TimeLanesEventMap[(typeof LANES_EVENTS)[K]]>;
   },
 });

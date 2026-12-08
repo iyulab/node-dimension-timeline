@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- **`<d-time-lanes>` — lanes on a time axis, drawn in the DOM.** Rows that mean something (a machine, a record, one order)
+  hold segments in tracks, with markers (now, due, an event) and bands (time off, a window, slack) over them. Every segment
+  is a button with its own accessible name, arrow keys move between them, and the element is a named group whose `summary`
+  is its description. Segments take a shape (`fill`, `outline`, `dashed`, `hatched`), a tone, progress, an overrun point, a
+  slim form and a bucket `value`; the axis is plain numbers or dates, can fold a daily stretch away (`fold`), and knows no
+  calendar — days, shifts and weekends arrive as ticks and bands. A bar too narrow for its label falls back to
+  `shortLabel`, then to nothing, and says what it is on hover and focus. With `stack-below`, a single lane narrower than
+  that width becomes a list. This is the read layer: `item-focus` and `segment-activate` are the only events, and nothing
+  is selected or moved yet. The scale is exported on its own (`createLaneScale`, `laneBox`, `placeMarkerLabels`).
+
 ## [0.7.0] - 2026-12-07
 
 ### Fixed

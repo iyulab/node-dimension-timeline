@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Time lanes demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; background: #f5f6f8; color: #22262e; }
+    section { background: #fff; border: 1px solid #e3e5e9; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+    h2 { font-size: 15px; margin: 0 0 14px; }
+  </style>
+</head>
+<body>
+  <section><h2>One lane — the route of a single order</h2><d-time-lanes id="route" label-placement="around" axis-edge="bottom" stack-below="520"></d-time-lanes></section>
+  <section><h2>Plan above, actual below</h2><d-time-lanes id="plan"></d-time-lanes></section>
+  <section><h2>Several lanes — who is busy when</h2><d-time-lanes id="lanes" style="--d-lanes-lane-rule: 1px solid #e3e5e9; --d-lanes-bar-size: 22px"></d-time-lanes></section>
+  <section><h2>Buckets — counts per hour</h2><d-time-lanes id="day" axis-edge="bottom"></d-time-lanes></section>
+  <script type="module">
+    import '../src/components/time-lanes/TimeLanes.ts';
+    const $ = (id) => document.getElementById(id);
+
+    const route = $('route');
+    route.label = 'Route of the order';
+    route.summary = 'Proof took 2 days, plate making ran one day over, printing is on day 2 of 3.';
+    route.axis = { start: 0, end: 16, ticks: [0, 4, 8, 12, 16].map((d) => ({ at: d, label: `Oct ${14 + d}` })) };
+    route.lanes = [{ id: 'o' }];
+    route.segments = [
+      { id: 'proof', lane: 'o', start: 0, end: 2, label: 'Proof', caption: '2 days', note: 'usually 2', description: 'Proof — 2 days, as usual' },
+      { id: 'plate', lane: 'o', start: 2, end: 5, label: 'Plate', caption: '3 days', note: 'usually 2', overrunAt: 4, description: 'Plate — 3 days, one over' },
+      { id: 'print', lane: 'o', start: 5, end: 8, label: 'Print', caption: 'day 2', note: 'usually 3', progress: 0.55, current: true },
+      { id: 'hold', lane: 'o', start: 8, end: 9, label: 'Hold', shortLabel: 'H', shape: 'hatched', tone: 'warning' },
+      { id: 'bind', lane: 'o', start: 9, end: 12, label: 'Bind', caption: '3 days', shape: 'outline' },
+    ];
+    route.bands = [{ id: 'slack', start: 12, end: 14, kind: 'slack', label: '2 days to spare' }];
+    route.markers = [
+      { id: 'today', at: 6.6, label: 'Today', flag: true },
+      { id: 'due', at: 14, label: 'Due Oct 28', flag: true, tone: 'danger', dashed: true },
+      { id: 'ship', at: 12, kind: 'diamond', name: 'Ships', description: 'Expected to ship Oct 26' },
+    ];
+
+    const plan = $('plan');
+    plan.label = 'Plan and actual';
+    plan.axis = { start: 0, end: 14, ticks: Array.from({ length: 15 }, (_, d) => ({ at: d, label: d % 2 ? '' : String(10 + d), major: d % 7 === 0 })) };
+    plan.lanes = [{ id: 'o' }];
+    plan.tracks = [{ id: 'plan', size: 8 }, { id: 'actual' }];
+    plan.segments = [
+      { id: 'p1', lane: 'o', track: 'plan', start: 0, end: 3, shape: 'outline', inert: true },
+      { id: 'p2', lane: 'o', track: 'plan', start: 3, end: 7, shape: 'outline', inert: true },
+      { id: 'p3', lane: 'o', track: 'plan', start: 7, end: 10, shape: 'outline', inert: true },
+      { id: 'a1', lane: 'o', start: 0, end: 4, label: 'Cutting', caption: '4 days' },
+      { id: 'a2', lane: 'o', start: 4, end: 8.5, label: 'Printing', caption: 'running', progress: 0.6, tone: 'accent' },
+      { id: 'a3', lane: 'o', start: 8.5, end: 12, label: 'Binding', caption: 'forecast', shape: 'dashed' },
+    ];
+    plan.bands = [{ id: 'we', start: 5, end: 7, kind: 'off' }, { id: 'we2', start: 12, end: 14, kind: 'off' }];
+    plan.markers = [{ id: 'now', at: 6.7, label: 'Today' }, { id: 'due', at: 10, label: 'Due', tone: 'danger', dashed: true }];
+
+    const lanes = $('lanes');
+    lanes.label = 'Availability';
+    lanes.axis = { start: 0, end: 16, ticks: Array.from({ length: 16 }, (_, d) => ({ at: d, end: d + 1, label: String(d + 1), major: true, muted: d % 7 > 4 })) };
+    lanes.lanes = [
+      { id: 'a', label: 'Deed box 12', caption: 'Shelf 3-B' },
+      { id: 'b', label: 'Ledger 1998', caption: 'Shelf 1-A' },
+      { id: 'c', label: 'Survey maps', caption: 'Flat file 2' },
+    ];
+    lanes.segments = [
+      { id: 'a1', lane: 'a', start: 0, end: 5, shape: 'hatched', label: 'Out — Kim', shortLabel: 'Out' },
+      { id: 'a2', lane: 'a', start: 6, end: 10, slim: true, tone: 'accent', name: 'Requested Oct 7 to 10' },
+      { id: 'b1', lane: 'b', start: 3, end: 8, shape: 'hatched', label: 'Out — Lee', shortLabel: 'Out' },
+      { id: 'b2', lane: 'b', start: 6, end: 10, slim: true, tone: 'accent', name: 'Requested Oct 7 to 10' },
+      { id: 'c1', lane: 'c', start: 11, end: 15, shape: 'dashed', label: 'Reserved', shortLabel: 'Rsv' },
+      { id: 'c2', lane: 'c', start: 6, end: 10, slim: true, tone: 'accent', name: 'Requested Oct 7 to 10' },
+    ];
+    lanes.bands = [{ id: 'w', start: 6, end: 10, kind: 'window' }, { id: 'clash', lane: 'b', start: 6, end: 8, kind: 'clash' }];
+
+    const day = $('day');
+    day.label = 'Received today, by hour';
+    const counts = [3, 7, 12, 9, 4, 6, 10, 8, 2, 0];
+    day.axis = { start: 8, end: 18, ticks: Array.from({ length: 11 }, (_, i) => ({ at: 8 + i, label: `${8 + i}` })) };
+    day.lanes = [{ id: 'd' }];
+    day.tracks = [{ id: 'n', size: 72 }];
+    day.segments = counts.map((n, i) => ({ id: `h${i}`, lane: 'd', start: 8 + i, end: 9 + i, value: n / 12, name: `${8 + i}:00, ${n} received`, description: `${8 + i}:00 — ${n} received`, tone: 8 + i >= 13 ? 'muted' : 'neutral', shape: 8 + i >= 13 ? 'outline' : 'fill' }));
+    day.markers = [{ id: 'now', at: 12.6, label: 'Now 12:36' }, { id: 'box', at: 15, kind: 'pin', hollow: true, name: 'Box arrives', description: '15:00 — a box of 36 arrives' }];
+  </script>
+</body>
+</html>
