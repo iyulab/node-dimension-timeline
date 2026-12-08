@@ -5,15 +5,15 @@ export const styles = css`
     display: block;
     min-width: 0;
     font-family: var(--u-font-base, system-ui, sans-serif);
-    color: var(--u-txt-color, #18191b);
+    color: var(--u-txt-color, #212121);
 
-    --_ink: var(--u-txt-color, #18191b);
-    --_on-ink: var(--u-bg-color, #ffffff);
-    --_weak: var(--u-txt-color-weak, #5f646d);
-    --_line: var(--u-border-color-weak, #e6e8ec);
-    --_line-strong: var(--u-border-color-strong, #858c96);
-    --_sunken: var(--u-canvas-bg-color, #f5f6f8);
-    --_surface: var(--u-bg-color, #ffffff);
+    --_ink: var(--u-txt-color, #212121);
+    --_on-ink: var(--u-bg-color, #FFFFFF);
+    --_weak: var(--u-txt-color-weak, #616161);
+    --_line: var(--u-border-color-weak, #EEEEEE);
+    --_line-strong: var(--u-border-color-strong, #BDBDBD);
+    --_sunken: var(--u-canvas-bg-color, #F5F5F5);
+    --_surface: var(--u-bg-color, #FFFFFF);
     --_now: var(--d-lanes-now-color, var(--_ink));
 
     --_bar: var(--d-lanes-bar-size, 30px);
@@ -58,7 +58,7 @@ export const styles = css`
   .corner {
     grid-column: head;
     align-self: end;
-    font-size: var(--u-text-label-size, 12px);
+    font-size: var(--u-text-label-size, 13px);
     color: var(--_weak);
   }
   .axis {
@@ -73,7 +73,7 @@ export const styles = css`
     position: absolute;
     bottom: 0;
     white-space: nowrap;
-    font-size: var(--u-text-label-size, 12px);
+    font-size: var(--u-text-label-size, 13px);
     font-weight: 600;
     line-height: 18px;
     color: var(--_tone, var(--_ink));
@@ -140,7 +140,7 @@ export const styles = css`
   .group {
     grid-column: 1 / -1;
     padding: 6px 0;
-    font-size: var(--u-text-label-size, 12px);
+    font-size: var(--u-text-label-size, 13px);
     font-weight: 600;
     color: var(--_weak);
   }
@@ -166,7 +166,7 @@ export const styles = css`
     white-space: nowrap;
   }
   .lane-caption {
-    font-size: var(--u-text-label-size, 12px);
+    font-size: var(--u-text-label-size, 13px);
     color: var(--_weak);
     white-space: nowrap;
   }
@@ -210,7 +210,7 @@ export const styles = css`
     display: grid;
     place-items: center;
     overflow: hidden;
-    font-size: var(--u-text-label-size, 12px);
+    font-size: var(--u-text-label-size, 13px);
     font-weight: 600;
     white-space: nowrap;
     color: var(--_tone, var(--_weak));
@@ -223,7 +223,7 @@ export const styles = css`
     z-index: 3;
   }
   .band[data-kind='window'] {
-    background: var(--u-primary-color-weakest, #e8effb);
+    background: var(--u-primary-bg-color, #E3F2FD);
   }
   .band[data-kind='slack'] {
     inset-block: auto;
@@ -232,16 +232,16 @@ export const styles = css`
     border-radius: var(--_radius);
     background: repeating-linear-gradient(
       135deg,
-      color-mix(in srgb, var(--_tone, var(--u-success-color, #1e7b3c)) 16%, transparent) 0 5px,
+      color-mix(in srgb, var(--_tone, var(--u-success-color, #2E7D32)) 16%, transparent) 0 5px,
       transparent 5px 10px
     );
-    color: var(--_tone, var(--u-success-txt-color, #1e7b3c));
+    color: var(--_tone, var(--u-success-color-strong, #1B5E20));
   }
   .band[data-kind='clash'] {
     inset-block: 4px;
-    border: 1.5px solid var(--_tone, var(--u-danger-color, #b3261e));
+    border: 1.5px solid var(--_tone, var(--u-danger-color, #D32F2F));
     border-radius: var(--_radius);
-    background: color-mix(in srgb, var(--_tone, var(--u-danger-color, #b3261e)) 14%, transparent);
+    background: color-mix(in srgb, var(--_tone, var(--u-danger-color, #D32F2F)) 14%, transparent);
     z-index: 2;
   }
   .band[data-kind='unknown'] {
@@ -261,7 +261,7 @@ export const styles = css`
     background: var(--_paint);
     color: var(--_on);
     font: inherit;
-    font-size: var(--u-text-label-size, 12px);
+    font-size: var(--u-text-label-size, 13px);
     font-weight: 600;
     line-height: 1.25;
     text-align: start;
@@ -278,28 +278,28 @@ export const styles = css`
     --_soft: color-mix(in srgb, var(--_paint) 30%, var(--_surface));
   }
   .seg[data-tone='accent'] {
-    --_paint: var(--u-primary-color, #1f5fbf);
-    --_on: var(--u-primary-txt-color, #ffffff);
-    --_edge: var(--u-primary-color, #1f5fbf);
+    --_paint: var(--u-primary-color, #1976D2);
+    --_on: var(--u-primary-txt-color, #FFFFFF);
+    --_edge: var(--u-primary-color, #1976D2);
   }
   .seg[data-tone='now'] {
     --_paint: var(--_now);
     --_edge: var(--_now);
   }
   .seg[data-tone='success'] {
-    --_paint: var(--u-success-color, #1e7b3c);
-    --_on: var(--u-success-txt-color, #ffffff);
-    --_edge: var(--u-success-color, #1e7b3c);
+    --_paint: var(--u-success-color, #2E7D32);
+    --_on: var(--u-success-txt-color, #FFFFFF);
+    --_edge: var(--u-success-color, #2E7D32);
   }
   .seg[data-tone='warning'] {
-    --_paint: var(--u-warning-color, #d98c0a);
-    --_on: var(--d-lanes-on-warning, #18191b);
-    --_edge: var(--u-warning-color, #d98c0a);
+    --_paint: var(--u-warning-color, #FDD835);
+    --_on: var(--u-warning-txt-color, #000000);
+    --_edge: var(--u-warning-color, #FDD835);
   }
   .seg[data-tone='danger'] {
-    --_paint: var(--u-danger-color, #b3261e);
-    --_on: var(--u-danger-txt-color, #ffffff);
-    --_edge: var(--u-danger-color, #b3261e);
+    --_paint: var(--u-danger-color, #D32F2F);
+    --_on: var(--u-danger-txt-color, #FFFFFF);
+    --_edge: var(--u-danger-color, #D32F2F);
   }
   .seg[data-tone='muted'] {
     --_paint: var(--_sunken);
@@ -359,7 +359,7 @@ export const styles = css`
     background: linear-gradient(
       90deg,
       var(--_paint) 0 var(--_o),
-      var(--u-warning-color, #d98c0a) var(--_o) 100%
+      var(--u-warning-color, #FDD835) var(--_o) 100%
     );
   }
   .seg[data-open-end] {
@@ -369,7 +369,7 @@ export const styles = css`
     mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
   }
   .seg[data-flagged] {
-    outline: 2px solid var(--u-danger-color, #b3261e);
+    outline: 2px solid var(--u-danger-color, #D32F2F);
     outline-offset: 1px;
   }
   .seg[data-selected] {
@@ -384,7 +384,7 @@ export const styles = css`
     width: 5px;
     border-start-end-radius: var(--_radius);
     border-end-end-radius: var(--_radius);
-    background: var(--u-danger-color, #b3261e);
+    background: var(--u-danger-color, #D32F2F);
   }
   .dot {
     flex: none;
@@ -396,7 +396,7 @@ export const styles = css`
   .seg:focus-visible,
   .pin:focus-visible,
   .knob:focus-visible {
-    outline: 2px solid var(--u-focus-ring-color, #1f5fbf);
+    outline: 2px solid var(--u-focus-ring-color, #1565C0);
     outline-offset: 2px;
     z-index: 5;
   }
@@ -445,13 +445,13 @@ export const styles = css`
   }
   .around[data-at='above'] {
     bottom: calc(100% + 4px);
-    font-size: var(--u-text-label-size, 12px);
+    font-size: var(--u-text-label-size, 13px);
     font-weight: 600;
   }
   .around[data-at='below'] {
     top: calc(100% + 4px);
     display: grid;
-    font-size: var(--u-text-label-size, 12px);
+    font-size: var(--u-text-label-size, 13px);
     font-weight: 400;
     line-height: 1.3;
     color: var(--_weak);
@@ -462,7 +462,7 @@ export const styles = css`
     color: var(--_ink);
   }
   .seg[data-overrun] .around[data-at='below'] b {
-    color: var(--u-warning-txt-color, #a15c00);
+    color: var(--u-warning-color-strong, #8A4A00);
   }
   .seg[data-fit='none'] .around {
     visibility: hidden;
@@ -509,19 +509,19 @@ export const styles = css`
   }
 
   [data-tone='accent'] {
-    --_tone: var(--u-primary-color, #1f5fbf);
+    --_tone: var(--u-primary-color, #1976D2);
   }
   [data-tone='now'] {
     --_tone: var(--_now);
   }
   [data-tone='success'] {
-    --_tone: var(--u-success-color, #1e7b3c);
+    --_tone: var(--u-success-color, #2E7D32);
   }
   [data-tone='warning'] {
-    --_tone: var(--u-warning-color, #d98c0a);
+    --_tone: var(--u-warning-color, #FDD835);
   }
   [data-tone='danger'] {
-    --_tone: var(--u-danger-color, #b3261e);
+    --_tone: var(--u-danger-color, #D32F2F);
   }
   [data-tone='muted'] {
     --_tone: var(--_weak);
@@ -546,10 +546,10 @@ export const styles = css`
     z-index: 10;
     max-width: 280px;
     padding: 6px 10px;
-    border-radius: var(--u-radius-md, 6px);
-    background: var(--u-tooltip-bg-color, #18191b);
-    color: var(--u-tooltip-txt-color, #ffffff);
-    font-size: var(--u-text-label-size, 12px);
+    border-radius: var(--u-radius-md, 4px);
+    background: var(--u-tooltip-bg-color, rgba(0, 0, 0, 0.75));
+    color: var(--u-tooltip-txt-color, #FFFFFF);
+    font-size: var(--u-text-label-size, 13px);
     line-height: 1.4;
     pointer-events: none;
     translate: -50% calc(-100% - 8px);
@@ -589,7 +589,7 @@ export const styles = css`
     border-radius: 3px;
   }
   .stack .cap {
-    font-size: var(--u-text-label-size, 12px);
+    font-size: var(--u-text-label-size, 13px);
     color: var(--_weak);
     white-space: nowrap;
   }
