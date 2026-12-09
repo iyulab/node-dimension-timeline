@@ -403,3 +403,48 @@ describe('d-time-lanes — keyboard', () => {
     expect(activated).toEqual(['proof']);
   });
 });
+
+describe('d-time-lanes — a pin in a track of its own', () => {
+  const setup = (track?: string) => (el: TimeLanes) => {
+    el.axis = { start: 0, end: 10 };
+    el.lanes = [{ id: 'day' }];
+    el.tracks = [{ id: 'events', size: 16 }, { id: 'bars', size: 60 }];
+    el.segments = [{ id: 'a', lane: 'day', start: 2, end: 4, name: 'a' }];
+    el.markers = [
+      { id: 'p', at: 3, kind: 'pin', track, name: 'Import stopped', description: '08:40 Import stopped' },
+      { id: 'now', at: 5, track: 'events', label: 'Now' },
+    ];
+  };
+  const pin = (el: TimeLanes) => el.shadowRoot!.querySelector<HTMLElement>('[data-key="marker:p"]')!;
+  const track = (el: TimeLanes, id: string) => el.shadowRoot!.querySelector<HTMLElement>(`.track[data-track="${id}"]`)!;
+  const mid = (e: Element) => { const b = e.getBoundingClientRect(); return b.top + b.height / 2; };
+
+  it('stands in the middle of the named track, clear of the bars, at its time', async () => {
+    const el = await mount(600, setup('events'));
+    expect(Math.abs(mid(pin(el)) - mid(track(el, 'events')))).toBeLessThanOrEqual(1);
+    expect(pin(el).getBoundingClientRect().bottom).toBeLessThanOrEqual(seg(el, 'a').getBoundingClientRect().top + 1);
+    const p = plot(el, 'day').getBoundingClientRect(), b = pin(el).getBoundingClientRect();
+    expect(Math.abs((b.left + b.width / 2 - p.left) / p.width - 0.3)).toBeLessThan(0.01);
+    // A line keeps the whole height of the lane whatever track it names.
+    const line = el.shadowRoot!.querySelector<HTMLElement>('.line')!.getBoundingClientRect();
+    expect(line.height).toBeGreaterThan(70);
+  });
+
+  it('without a track, or with one the element does not have, sits where it did', async () => {
+    const a = await mount(600, setup());
+    const top = pin(a).getBoundingClientRect().top - plot(a, 'day').getBoundingClientRect().top;
+    document.body.replaceChildren();
+    const b = await mount(600, setup('nowhere'));
+    expect(pin(b).getBoundingClientRect().top - plot(b, 'day').getBoundingClientRect().top).toBeCloseTo(top, 0);
+    expect(pin(b).parentElement!.classList.contains('plot')).toBe(true);
+  });
+
+  it('still takes focus and says what it is', async () => {
+    const el = await mount(600, setup('events'));
+    pin(el).focus();
+    await frame();
+    expect(el.shadowRoot!.activeElement).toBe(pin(el));
+    expect(pin(el).getAttribute('aria-label')).toBe('Import stopped');
+    expect(el.shadowRoot!.textContent).toContain('08:40 Import stopped');
+  });
+});

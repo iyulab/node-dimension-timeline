@@ -139,6 +139,8 @@ export interface LaneMarker {
   kind?: LaneMarkerKind;
   /** A lane id, or omitted for every lane. */
   lane?: string;
+  /** A pin or diamond stands in this track's row — an events row over the bars. Omitted, it sits on the first track. A line ignores it. */
+  track?: string;
   tone?: LaneTone;
   dashed?: boolean;
   /** Text beside the line. Labels that would collide flip to the other side, then step up a row. */

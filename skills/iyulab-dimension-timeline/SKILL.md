@@ -194,7 +194,7 @@ shifts and weekends arrive as ticks and bands.
 | `lanes` | `Lane[]` | `[]` | Rows: `id`, `label`, `caption`, `group` |
 | `tracks` | `LaneTrack[]` | `[]` | Tracks every lane has, top to bottom (`id`, `size` in px); omitted, one track |
 | `segments` | `LaneSegment[]` | `[]` | Bars: `lane`, `start`, `end`, `track`, `shape`, `tone`, `progress`, `overrunAt`, `slim`, `value`, `label`, `shortLabel`, `caption`, `name`, `description`, `inert` |
-| `markers` | `LaneMarker[]` | `[]` | Points in time: a `line` (default), a `pin` or a `diamond`; `label`, `flag`, `tone`, `dashed` |
+| `markers` | `LaneMarker[]` | `[]` | Points in time: a `line` (default), a `pin` or a `diamond`; `label`, `flag`, `tone`, `dashed`. A pin with `track` stands in that track's row (an events row over the bars); with `description` it takes focus and shows it |
 | `bands` | `LaneBand[]` | `[]` | Stretches behind the bars: `off`, `past`, `window`, `slack`, `clash`, `unknown` |
 | `highlight` | `string[] \| null` | `null` | Segment ids to keep at full strength; the others dim |
 | `labelPlacement` (`label-placement`) | `'inside' \| 'around'` | `'inside'` | Text in the bar, or the label above and the caption below it |
