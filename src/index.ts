@@ -21,5 +21,8 @@ export * from './templates/index.js';
 // Events
 export * from './events/index.js';
 
+// Time lanes
+export * from './lanes/index.js';
+
 // Components
 export * from './components/index.js';

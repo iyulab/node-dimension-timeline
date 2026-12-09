@@ -159,6 +159,68 @@ The canvas colours (bar per status, grid, now line, background) follow the app t
 and re-resolved when the document root's `class` / `style` / `data-*` or `prefers-color-scheme` changes. If you change a variable on
 another ancestor, call `refreshTheme()` (or `refresh()`). A task's `color` may be such an expression too (`var(--u-danger-color)`).
 
+## Lanes on a time axis — `<d-time-lanes>`
+
+A second element in the same package, for when the rows are known and mean something (a machine, a record, one
+order) and the picture has to be read by everyone: it is drawn in the DOM, every segment is a button with its own
+accessible name, and arrow keys move between segments. It lays out what it is given and knows no calendar — days,
+shifts and weekends arrive as ticks and bands.
+
+```html
+<d-time-lanes id="route" label="Route of the order" label-placement="around" stack-below="520"></d-time-lanes>
+
+<script type="module">
+  import '@iyulab/dimension-timeline';
+
+  const route = document.getElementById('route');
+  route.summary = 'Proof took 2 days, printing is on day 2 of 3.';
+  route.axis = { start: 0, end: 16, ticks: [{ at: 0, label: 'Oct 14' }, { at: 8, label: 'Oct 22' }] };
+  route.lanes = [{ id: 'order' }];
+  route.segments = [
+    { id: 'proof', lane: 'order', start: 0, end: 2, label: 'Proof', caption: '2 days' },
+    { id: 'print', lane: 'order', start: 5, end: 8, label: 'Print', caption: 'day 2', progress: 0.5, current: true },
+    { id: 'bind', lane: 'order', start: 8, end: 12, label: 'Bind', shape: 'outline' },
+  ];
+  route.markers = [{ id: 'today', at: 6.5, label: 'Today' }, { id: 'due', at: 14, label: 'Due', tone: 'danger', dashed: true }];
+  route.bands = [{ id: 'slack', start: 12, end: 14, kind: 'slack', label: '2 days to spare' }];
+</script>
+```
+
+| Property | Type | Default | What it is |
+|---|---|---|---|
+| `label` | `string` | `''` | Accessible name of the element |
+| `summary` | `string` | `''` | One sentence saying what the picture shows; the element's description |
+| `axis` | `LaneAxis` | `{ start: 0, end: 1 }` | `start`, `end` (numbers or dates), `ticks`, and `fold` to leave a daily stretch out |
+| `lanes` | `Lane[]` | `[]` | Rows: `id`, `label`, `caption`, `group` |
+| `tracks` | `LaneTrack[]` | `[]` | Tracks every lane has, top to bottom (`id`, `size` in px); omitted, one track |
+| `segments` | `LaneSegment[]` | `[]` | Bars: `lane`, `start`, `end`, `track`, `shape`, `tone`, `progress`, `overrunAt`, `slim`, `value`, `label`, `shortLabel`, `caption`, `name`, `description`, `inert` |
+| `markers` | `LaneMarker[]` | `[]` | Points in time: a `line` (default), a `pin` or a `diamond`; `label`, `flag`, `tone`, `dashed` |
+| `bands` | `LaneBand[]` | `[]` | Stretches behind the bars: `off`, `past`, `window`, `slack`, `clash`, `unknown` |
+| `highlight` | `string[] \| null` | `null` | Segment ids to keep at full strength; the others dim |
+| `labelPlacement` (`label-placement`) | `'inside' \| 'around'` | `'inside'` | Text in the bar, or the label above and the caption below it |
+| `labelOverflow` (`label-overflow`) | `'hide' \| 'below'` | `'hide'` | A label that fits no way in its bar: left out, or written under the bar |
+| `axisEdge` (`axis-edge`) | `'top' \| 'bottom'` | `'top'` | Where the tick labels sit |
+| `stackBelow` (`stack-below`) | `number` | `0` | Below this width a single lane is drawn as a list; `0` never |
+
+- **Names.** A segment's accessible name is `name`, or else its `label`, `caption` and `note` joined. Give `name` when the
+  bar shows no text (a slim bar, a bucket with `value`). `description` is read after the name and shown in a tip on hover
+  and focus. A segment with `inert: true` is decoration (a plan outline): not focusable, not in the accessibility tree.
+- **Text that does not fit.** Inside a bar the `label` gives way to `shortLabel`, then to nothing; the tip then says what
+  the bar is. With `label-overflow="below"` the label is written under the bar instead, from the bar's start — unless it
+  would run into the label written before it or past the end of the lane, and then the tip names the bar as before.
+- **Tones** are `neutral`, `accent`, `now`, `success`, `warning`, `danger`, `muted`; **shapes** are `fill`, `outline`,
+  `dashed`, `hatched`. State is never carried by colour alone: use a shape, `progress`, or a label with it.
+- **Events**: `item-focus` (`{ kind, id }`, or `null` when the pointer or focus leaves) and `segment-activate` (`{ id }`).
+- **Keys**: Tab enters once; Left and Right move along a lane, Up and Down to the nearest segment of the next lane, Home
+  and End to the ends of the lane, Enter or Space activates.
+- **Slots**: `corner`, `head-{laneId}`, `end-{laneId}`, `detail-{laneId}`, `empty`.
+- **Styling**: `--d-lanes-bar-size`, `--d-lanes-slim-size`, `--d-lanes-track-gap`, `--d-lanes-lane-padding`,
+  `--d-lanes-bar-radius`, `--d-lanes-under-space`, `--d-lanes-head-width`, `--d-lanes-lane-rule`, `--d-lanes-now-color`; colours follow the
+  `@iyulab/components` tokens when they are present and fall back to built-in ones.
+- The scale is exported for an app that draws beside the element: `createLaneScale(axis)`, `laneBox(scale, start, end)`.
+- This element shows; it does not select, move or resize anything yet. React: `TimeLanesReact` from
+  `@iyulab/dimension-timeline/react`.
+
 ## Machine-readable reference
 
 The element surface is also published as a Custom Elements Manifest: the file named by the `customElements` field of this package's `package.json` (`dist/custom-elements.json`). It lists every element's attributes, properties, events (with the type of their `detail`), slots, CSS parts and CSS custom properties, generated from the source at build time. Read it instead of parsing the source when you need the exact surface of an element.

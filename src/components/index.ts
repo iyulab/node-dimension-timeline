@@ -7,3 +7,4 @@ export * from './timeline-canvas/index.js';
 export * from './time-axis/index.js';
 export * from './context-slice/index.js';
 export * from './dimension-selector/index.js';
+export * from './time-lanes/index.js';
