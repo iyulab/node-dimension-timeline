@@ -275,10 +275,13 @@ export class DimensionTimeline<T = unknown> extends LitElement {
 
     // ResizeObserver 설정 — 캔버스 영역을 잰다. 호스트 크기가 그대로여도 축 높이 · 선택기 폭
     // (`--time-axis-height` · `--dimension-selector-width`)이 바뀌면 캔버스 영역이 바뀐다.
-    this.resizeObserver = new ResizeObserver(() => {
-      this.updateViewportSize();
-    });
-    this.resizeObserver.observe(this.canvasArea ?? this);
+    // 관찰자가 없는 곳(레이아웃이 없는 시험 환경 — jsdom)에는 따라갈 크기도 없다.
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => {
+        this.updateViewportSize();
+      });
+      this.resizeObserver.observe(this.canvasArea ?? this);
+    }
 
     // 크기 설정 후 레이아웃 재계산
     if (this.tasks.length > 0) {

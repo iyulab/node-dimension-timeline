@@ -15,6 +15,11 @@
   that width becomes a list. This is the read layer: `item-focus` and `segment-activate` are the only events, and nothing
   is selected or moved yet. The scale is exported on its own (`createLaneScale`, `laneBox`, `placeMarkerLabels`).
 
+### Fixed
+
+- **The timeline mounts where `ResizeObserver` is missing** (a test DOM such as jsdom). It threw a `ReferenceError` while
+  connecting and again after its first render; it now renders and does not follow size changes there.
+
 ## [0.7.0] - 2026-12-07
 
 ### Fixed
