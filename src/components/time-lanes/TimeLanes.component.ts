@@ -462,6 +462,8 @@ export class TimeLanes extends LitElement {
     const segments = this._laneSegments(lane.id);
     const rules = (this.axis.ticks ?? []).filter((t) => t.major && laneTime(t.at) > scale.start && laneTime(t.at) < scale.end);
     const sid = slotId(lane.id);
+    const markers = this.markers.filter((m) => m.lane === lane.id || (m.lane === undefined && (first || (m.kind ?? 'line') === 'line')));
+    const inTrack = (m: LaneMarker) => (m.kind ?? 'line') !== 'line' && m.track !== undefined && tracks.some((t) => t.id === m.track);
     return html`<div class="lane" part="lane" role="listitem" data-lane=${lane.id} aria-label=${lane.label ?? nothing}>
       <div class="lane-head">
         <slot name="head-${sid}">
@@ -475,11 +477,10 @@ export class TimeLanes extends LitElement {
         ${tracks.map(
           (track) => html`<div class="track" data-track=${track.id} ?data-main=${track.id === last} style=${styleMap({ '--_size': track.size ? `${track.size}px` : undefined })}>
             ${segments.filter((s) => (s.track ?? last) === track.id).map((s) => this._segment(scale, s))}
+            ${markers.filter((m) => inTrack(m) && m.track === track.id).map((m) => this._marker(scale, m))}
           </div>`,
         )}
-        ${this.markers
-          .filter((m) => m.lane === lane.id || (m.lane === undefined && (first || (m.kind ?? 'line') === 'line')))
-          .map((m) => this._marker(scale, m))}
+        ${markers.filter((m) => !inTrack(m)).map((m) => this._marker(scale, m))}
       </div>
       <div class="lane-end"><slot name="end-${sid}"></slot></div>
       <div class="lane-detail"><slot name="detail-${sid}"></slot></div>

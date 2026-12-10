@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **A pin can stand in a track of its own.** `LaneMarker.track` puts a pin or diamond in that track's row — an events
+  row over the bars. Without it a pin sits on the first track, as before.
+
 ## [0.8.0] - 2026-12-10
 
 ### Added

@@ -521,6 +521,10 @@ export const styles = css`
     background: var(--_tone, var(--_ink));
     z-index: 4;
   }
+  /* a pin given a track stands in the middle of that track's row */
+  .track > .pin {
+    top: 50%;
+  }
   .pin[data-kind='diamond'] {
     width: 16px;
     height: 16px;
