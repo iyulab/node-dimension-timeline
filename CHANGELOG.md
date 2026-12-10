@@ -6,6 +6,11 @@
 
 - **A pin can stand in a track of its own.** `LaneMarker.track` puts a pin or diamond in that track's row — an events
   row over the bars. Without it a pin sits on the first track, as before.
+
+## [0.8.0] - 2026-12-10
+
+### Added
+
 - **`<d-time-lanes>` — lanes on a time axis, drawn in the DOM.** Rows that mean something (a machine, a record, one order)
   hold segments in tracks, with markers (now, due, an event) and bands (time off, a window, slack) over them. Every segment
   is a button with its own accessible name, arrow keys move between them, and the element is a named group whose `summary`
