@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **`<d-time-lanes>`: `--d-lanes-text-size` sets the size of the words in the picture** — segment labels inside, under and
+  around the bars, marker labels and bands. A dense picture can use the size of its ticks. Unset, nothing changes.
+
 ## [0.9.0] - 2026-12-16
 
 ### Added

@@ -56,6 +56,7 @@ const slotId = (id: string) => id.replace(/[^\w-]/g, '_');
  * @cssprop --d-lanes-now-color - Colour of the `now` tone. Default the text colour.
  * @cssprop --d-lanes-around-space - Room above and below a track for labels placed around the bars. Default `22px`.
  * @cssprop --d-lanes-under-space - Room under the main track for labels written below their bars (`label-overflow="below"`). Default `20px`.
+ * @cssprop --d-lanes-text-size - Size of every word in the picture: segment labels (inside, under and around the bars), marker labels and bands. Axis ticks, lane headers and the tooltip keep theirs. Default: the label step, `13px`.
  * @cssprop --d-lanes-stack-row - Minimum row height of the stacked list. Default `34px`.
  */
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- typed event listeners (the interface below): the merged overloads are implemented by EventTarget

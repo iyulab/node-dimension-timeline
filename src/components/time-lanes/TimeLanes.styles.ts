@@ -73,7 +73,7 @@ export const styles = css`
     position: absolute;
     bottom: 0;
     white-space: nowrap;
-    font-size: var(--u-text-label-size, 13px);
+    font-size: var(--d-lanes-text-size, var(--u-text-label-size, 13px));
     font-weight: 600;
     line-height: 18px;
     color: var(--_tone, var(--_ink));
@@ -210,7 +210,7 @@ export const styles = css`
     display: grid;
     place-items: center;
     overflow: hidden;
-    font-size: var(--u-text-label-size, 13px);
+    font-size: var(--d-lanes-text-size, var(--u-text-label-size, 13px));
     font-weight: 600;
     white-space: nowrap;
     color: var(--_tone, var(--_weak));
@@ -261,7 +261,7 @@ export const styles = css`
     background: var(--_paint);
     color: var(--_on);
     font: inherit;
-    font-size: var(--u-text-label-size, 13px);
+    font-size: var(--d-lanes-text-size, var(--u-text-label-size, 13px));
     font-weight: 600;
     line-height: 1.25;
     text-align: start;
@@ -441,7 +441,7 @@ export const styles = css`
     inset-block-start: calc(100% + 4px);
     inset-inline-start: 0;
     white-space: nowrap;
-    font-size: var(--u-text-caption-size, 12px);
+    font-size: var(--d-lanes-text-size, var(--u-text-caption-size, 12px));
     font-weight: 500;
     color: var(--_weak);
     visibility: hidden;
@@ -470,19 +470,19 @@ export const styles = css`
   }
   .around[data-at='above'] {
     bottom: calc(100% + 4px);
-    font-size: var(--u-text-label-size, 13px);
+    font-size: var(--d-lanes-text-size, var(--u-text-label-size, 13px));
     font-weight: 600;
   }
   .around[data-at='below'] {
     top: calc(100% + 4px);
     display: grid;
-    font-size: var(--u-text-label-size, 13px);
+    font-size: var(--d-lanes-text-size, var(--u-text-label-size, 13px));
     font-weight: 400;
     line-height: 1.3;
     color: var(--_weak);
   }
   .around[data-at='below'] b {
-    font-size: var(--d-lanes-caption-size, 13px);
+    font-size: var(--d-lanes-caption-size, var(--d-lanes-text-size, 13px));
     font-weight: 700;
     color: var(--_ink);
   }
@@ -493,7 +493,7 @@ export const styles = css`
     visibility: hidden;
   }
   .seg[data-current] .around[data-at='above'] {
-    font-size: var(--u-text-body-size, 14px);
+    font-size: var(--d-lanes-text-size, var(--u-text-body-size, 14px));
   }
 
   /* ── markers ─────────────────────────────────────────────────────────── */
