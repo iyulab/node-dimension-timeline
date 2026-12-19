@@ -569,6 +569,107 @@ export const styles = css`
     }
   }
 
+  /* ── choosing: the current lane, the editable band, the sticking axis ── */
+  .lane[data-current] {
+    background: var(--d-lanes-current-bg, var(--u-bg-color-raised, #FAFAFA));
+    box-shadow: inset 3px 0 0 var(--d-lanes-current-mark, var(--u-primary-color, #1976D2));
+  }
+  :host([sticky-axis]) .axis-row:not([data-edge='bottom']) {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    background: var(--d-lanes-axis-bg, var(--_surface));
+  }
+  .axis-end {
+    grid-column: end;
+    align-self: end;
+    min-width: 0;
+    font-size: var(--u-text-label-size, 13px);
+    color: var(--_weak);
+  }
+  .axis-row[data-range] .axis {
+    padding-block-end: 4px;
+  }
+  /* The range sits over the axis column; only the handles take the pointer. */
+  .range {
+    grid-column: plot;
+    grid-row: 1;
+    position: relative;
+    min-width: 0;
+    pointer-events: none;
+  }
+  .window {
+    position: absolute;
+    bottom: 3px;
+    height: 20px;
+    border-radius: var(--_radius);
+    background: var(--u-primary-bg-color, #E3F2FD);
+  }
+  /* Window under the tick labels, handles over them; the labels let the pointer through to the handles. */
+  .axis-row > * {
+    grid-row: 1;
+  }
+  .window {
+    z-index: 0;
+  }
+  .axis-row[data-range] .axis {
+    z-index: 1;
+    pointer-events: none;
+  }
+  .handle {
+    position: absolute;
+    bottom: 0;
+    z-index: 2;
+    width: 6px;
+    height: 26px;
+    margin-inline-start: -3px;
+    border-radius: 3px;
+    background: var(--u-primary-color, #1976D2);
+    cursor: ew-resize;
+    touch-action: none;
+    pointer-events: auto;
+  }
+  /* A wider place to grab than the bar it draws. */
+  .handle::after {
+    content: '';
+    position: absolute;
+    inset: -4px -9px;
+  }
+  .handle:hover {
+    box-shadow: 0 0 0 3px var(--u-primary-bg-color, #E3F2FD);
+  }
+  .handle:focus-visible {
+    outline: 2px solid var(--u-focus-ring-color, #1565C0);
+    outline-offset: 2px;
+  }
+
+  /* Wrapped: the header and the end cell share a line, the plot takes the whole width under them. */
+  .root[data-wrapped] {
+    grid-template-columns: [head] minmax(0, 1fr) [end] auto;
+  }
+  .root[data-wrapped] .corner,
+  .root[data-wrapped] .axis-end {
+    display: none;
+  }
+  .root[data-wrapped] .axis,
+  .root[data-wrapped] .range {
+    grid-column: 1 / -1;
+  }
+  .root[data-wrapped] .lane-head {
+    grid-row: 1;
+    padding-inline-end: 8px;
+  }
+  .root[data-wrapped] .lane-end {
+    grid-row: 1;
+  }
+  .root[data-wrapped] .plot {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .root[data-wrapped] .lane-detail {
+    grid-row: 3;
+  }
+
   /* ── tip ─────────────────────────────────────────────────────────────── */
   .tip {
     position: absolute;
@@ -650,6 +751,17 @@ export const styles = css`
     }
     .band[data-kind='clash'] {
       border-color: CanvasText;
+    }
+    .handle {
+      forced-color-adjust: none;
+      background: Highlight;
+    }
+    .window {
+      background: transparent;
+      border: 1px solid Highlight;
+    }
+    .lane[data-current] {
+      box-shadow: inset 3px 0 0 Highlight;
     }
   }
 `;

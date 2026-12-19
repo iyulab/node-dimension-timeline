@@ -201,6 +201,10 @@ shifts and weekends arrive as ticks and bands.
 | `labelOverflow` (`label-overflow`) | `'hide' \| 'below'` | `'hide'` | A label that fits no way in its bar: left out, or written under the bar |
 | `axisEdge` (`axis-edge`) | `'top' \| 'bottom'` | `'top'` | Where the tick labels sit |
 | `stackBelow` (`stack-below`) | `number` | `0` | Below this width a single lane is drawn as a list; `0` never |
+| `wrapBelow` (`wrap-below`) | `number` | `0` | Below this width every lane puts its header and end cell on one line over a full-width plot; `0` never |
+| `currentLane` (`current-lane`) | `string \| null` | `null` | The lane drawn as the current one, read as `aria-current` |
+| `stickyAxis` (`sticky-axis`) | `boolean` | `false` | The axis header stays at the top of the box the element scrolls in |
+| `valueText` | `((t: number, edge: 'start' \| 'end') => string) \| null` | `null` | How a handle's value is read, told which handle; default the number, or `YYYY-MM-DD` on a date axis. A band over whole days ends where its last day ends — read the end as `t - step` |
 
 - **Names.** A segment's accessible name is `name`, or else its `label`, `caption` and `note` joined. Give `name` when the
   bar shows no text (a slim bar, a bucket with `value`). `description` is read after the name and shown in a tip on hover
@@ -210,16 +214,23 @@ shifts and weekends arrive as ticks and bands.
   would run into the label written before it or past the end of the lane, and then the tip names the bar as before.
 - **Tones** are `neutral`, `accent`, `now`, `success`, `warning`, `danger`, `muted`; **shapes** are `fill`, `outline`,
   `dashed`, `hatched`. State is never carried by colour alone: use a shape, `progress`, or a label with it.
-- **Events**: `item-focus` (`{ kind, id }`, or `null` when the pointer or focus leaves) and `segment-activate` (`{ id }`).
+- **Events**: `item-focus` (`{ kind, id }`, or `null` when the pointer or focus leaves), `segment-activate` (`{ id }`),
+  `lane-activate` (`{ id }` — a click on a lane that is not on a control or a segment) and `band-change` (`{ id, start, end }`).
+- **A range the user sets.** Give one band that spans every lane `editable: true` (with `minSpan`, `maxSpan`, `startName`,
+  `endName`): two handles stand on the axis, each a slider moved by dragging, the arrow keys (one `axis.snap` step), Home and
+  End. The element never moves the band itself — answer `band-change` by setting `bands` again. Escape during a drag asks for
+  the range it started from. Their numbers are read in steps from the axis start; `valueText` gives the words.
 - **Keys**: Tab enters once; Left and Right move along a lane, Up and Down to the nearest segment of the next lane, Home
   and End to the ends of the lane, Enter or Space activates.
-- **Slots**: `corner`, `head-{laneId}`, `end-{laneId}`, `detail-{laneId}`, `empty`.
+- **Slots**: `corner`, `axis-end`, `head-{laneId}`, `end-{laneId}`, `detail-{laneId}`, `empty`. Arrow keys pressed in a
+  control in a slot stay with it.
 - **Styling**: `--d-lanes-bar-size`, `--d-lanes-slim-size`, `--d-lanes-track-gap`, `--d-lanes-lane-padding`,
-  `--d-lanes-bar-radius`, `--d-lanes-under-space`, `--d-lanes-head-width`, `--d-lanes-lane-rule`, `--d-lanes-now-color`; colours follow the
+  `--d-lanes-bar-radius`, `--d-lanes-under-space`, `--d-lanes-head-width`, `--d-lanes-lane-rule`, `--d-lanes-now-color`,
+  `--d-lanes-current-bg`, `--d-lanes-current-mark`, `--d-lanes-axis-bg`; parts `window` and `handle`; colours follow the
   `@iyulab/components` tokens when they are present and fall back to built-in ones.
 - The scale is exported for an app that draws beside the element: `createLaneScale(axis)`, `laneBox(scale, start, end)`.
-- This element shows; it does not select, move or resize anything yet. React: `TimeLanesReact` from
-  `@iyulab/dimension-timeline/react`.
+- It does not select, move or resize segments yet. React: `TimeLanesReact` from `@iyulab/dimension-timeline/react`
+  (`onLaneActivate`, `onBandChange` among its events).
 
 ## Machine-readable reference
 

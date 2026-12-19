@@ -4,6 +4,20 @@
 
 ### Added
 
+- **`<d-time-lanes>` can be chosen from, not only read.**
+  - **An editable band** (`LaneBand.editable`, spanning every lane) gets two handles on the axis, each a slider: drag it,
+    or move it with the arrow keys (one `axis.snap` step), Home and End. It stops at `minSpan` and `maxSpan` and at the
+    ends of the axis. The element does not move the band — it fires `band-change` (`{ id, start, end }`) and draws what the
+    app gives back; Escape during a drag asks for the range the drag started from. The handles are named by `startName` and
+    `endName`, and `valueText` says how their values are read.
+  - **The current lane**: `current-lane` draws a lane as the current one, with a mark at its start, and reads it as
+    `aria-current`. A click on a lane that lands on no control and no segment fires `lane-activate` (`{ id }`).
+  - **`sticky-axis`** keeps the axis header at the top of the box the element scrolls in, and the **`axis-end`** slot heads
+    the column of end cells.
+  - **`wrap-below`**: below that width, every lane puts its header and its end cell on one line over a plot of the whole
+    width.
+  - Arrow keys pressed in a control the app put in a slot stay with that control.
+
 - **`<d-time-lanes>`: `--d-lanes-text-size` sets the size of the words in the picture** — segment labels inside, under and
   around the bars, marker labels and bands. A dense picture can use the size of its ticks. Unset, nothing changes.
 

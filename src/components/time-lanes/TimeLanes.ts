@@ -9,4 +9,4 @@ declare global {
 }
 
 export { TimeLanes };
-export type { LaneItemFocusDetail, TimeLanesEventMap } from './TimeLanes.component.js';
+export type { LaneBandChangeDetail, LaneItemFocusDetail, TimeLanesEventMap } from './TimeLanes.component.js';

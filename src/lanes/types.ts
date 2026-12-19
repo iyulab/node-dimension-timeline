@@ -167,10 +167,15 @@ export interface LaneBand {
   tone?: LaneTone;
   label?: string;
   /**
-   * The band is a range the user sets: two handles, each a slider. Only one band of the element may be editable.
+   * The band is a range the user sets: two handles on the axis, each a slider (drag, arrow keys, Home and End). The
+   * element does not move the band itself — it fires `band-change` and draws the band the app gives back. Only the
+   * first editable band of the element gets handles, and it must span every lane (no `lane`).
    */
   editable?: boolean;
   /** Shortest and longest span an editable band may take, in axis units. */
   minSpan?: number;
   maxSpan?: number;
+  /** Accessible names of the two handles. Default: the label (or the id) followed by «start» and «end». */
+  startName?: string;
+  endName?: string;
 }
