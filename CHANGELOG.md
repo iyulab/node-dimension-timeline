@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.10.0] - 2026-12-23
+## [Unreleased]
 
 ### Added
 
@@ -17,6 +17,10 @@
   - **`wrap-below`**: below that width, every lane puts its header and its end cell on one line over a plot of the whole
     width.
   - Arrow keys pressed in a control the app put in a slot stay with that control.
+
+## [0.10.0] - 2026-12-23
+
+### Added
 
 - **`<d-time-lanes>`: `--d-lanes-text-size` sets the size of the words in the picture** — segment labels inside, under and
   around the bars, marker labels and bands. A dense picture can use the size of its ticks. Unset, nothing changes.
