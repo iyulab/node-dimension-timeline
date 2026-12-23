@@ -54,6 +54,8 @@ export const DimensionTimelineReact = createComponent({
 const LANES_EVENTS = {
   onItemFocus: 'item-focus',
   onSegmentActivate: 'segment-activate',
+  onLaneActivate: 'lane-activate',
+  onBandChange: 'band-change',
 } as const satisfies Record<string, keyof TimeLanesEventMap>;
 
 type UncoveredLaneEvents = Exclude<keyof TimeLanesEventMap, (typeof LANES_EVENTS)[keyof typeof LANES_EVENTS]>;

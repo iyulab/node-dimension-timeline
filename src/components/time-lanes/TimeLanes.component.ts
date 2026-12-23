@@ -12,11 +12,23 @@ export interface LaneItemFocusDetail {
   id: string;
 }
 
+/** Detail of `band-change`: the range the user asks an editable band to take, in axis units (ms on a date axis). */
+export interface LaneBandChangeDetail {
+  id: string;
+  start: number;
+  end: number;
+}
+
 /** The events `<d-time-lanes>` fires, by name. */
 export interface TimeLanesEventMap {
   'item-focus': CustomEvent<LaneItemFocusDetail | null>;
   'segment-activate': CustomEvent<{ id: string }>;
+  'lane-activate': CustomEvent<{ id: string }>;
+  'band-change': CustomEvent<LaneBandChangeDetail>;
 }
+
+/** What a click must not land on to choose its lane — the app's own controls and the element's segments and handles. */
+const INTERACTIVE = 'button, a[href], input, select, textarea, label, summary, [role="button"], [role="slider"], [contenteditable=""], [contenteditable="true"]';
 
 const pct = (fraction: number) => `${+(fraction * 100).toFixed(4)}%`;
 
@@ -33,6 +45,7 @@ const slotId = (id: string) => id.replace(/[^\w-]/g, '_');
  * @customElement d-time-lanes
  *
  * @slot corner - The cell above the lane headers, beside the axis.
+ * @slot axis-end - The cell above the lanes' end cells, beside the axis — a heading for that column.
  * @slot head-{laneId} - Replaces a lane's header (label and caption).
  * @slot end-{laneId} - A cell after a lane's plot.
  * @slot detail-{laneId} - A full-width row under a lane.
@@ -40,11 +53,15 @@ const slotId = (id: string) => id.replace(/[^\w-]/g, '_');
  *
  * @fires item-focus - The pointer or the focus entered a segment or a marker (`detail`: kind and id), or left (`detail`: `null`).
  * @fires segment-activate - A segment was clicked or activated from the keyboard (`detail`: `{ id }`).
+ * @fires lane-activate - A lane was clicked somewhere that is not a control or a segment (`detail`: `{ id }`). The app decides whether it becomes `current-lane`.
+ * @fires band-change - A handle of the editable band was dragged or moved with a key (`detail`: `{ id, start, end }`). The element draws the band the app gives back; Escape during a drag asks for the range it started from.
  *
  * @csspart root - The grid that holds the axis and the lanes.
  * @csspart axis - The axis header.
- * @csspart lane - One lane row.
+ * @csspart lane - One lane row (also `lane-current` on the current lane).
  * @csspart segment - A segment.
+ * @csspart window - The editable band's range drawn in the axis, under the tick labels.
+ * @csspart handle - A handle of the editable band.
  *
  * @cssprop --d-lanes-bar-size - Height of a track without its own size. Default `30px`.
  * @cssprop --d-lanes-slim-size - Height of a slim segment. Default `10px`.
@@ -58,6 +75,9 @@ const slotId = (id: string) => id.replace(/[^\w-]/g, '_');
  * @cssprop --d-lanes-under-space - Room under the main track for labels written below their bars (`label-overflow="below"`). Default `20px`.
  * @cssprop --d-lanes-text-size - Size of every word in the picture: segment labels (inside, under and around the bars), marker labels and bands. Axis ticks, lane headers and the tooltip keep theirs. Default: the label step, `13px`.
  * @cssprop --d-lanes-stack-row - Minimum row height of the stacked list. Default `34px`.
+ * @cssprop --d-lanes-current-bg - Background of the current lane. Default the raised background.
+ * @cssprop --d-lanes-current-mark - The bar at the start of the current lane. Default the primary colour.
+ * @cssprop --d-lanes-axis-bg - Background of the axis header when it sticks (`sticky-axis`). Default the surface.
  */
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- typed event listeners (the interface below): the merged overloads are implemented by EventTarget
 export class TimeLanes extends LitElement {
@@ -111,8 +131,30 @@ export class TimeLanes extends LitElement {
    */
   @property({ type: Number, attribute: 'stack-below' }) stackBelow = 0;
 
+  /**
+   * Below this width (in pixels) every lane puts its header and its end cell on one line above its plot, and the plot
+   * takes the whole width. `0` (default) never wraps.
+   */
+  @property({ type: Number, attribute: 'wrap-below' }) wrapBelow = 0;
+
+  /** The lane drawn as the current one — read as `aria-current`. The app sets it, from `lane-activate` or its own keys. */
+  @property({ type: String, attribute: 'current-lane' }) currentLane: string | null = null;
+
+  /** The axis header stays at the top of the box the element scrolls in. */
+  @property({ type: Boolean, attribute: 'sticky-axis', reflect: true }) stickyAxis = false;
+
+  /**
+   * Text read for a handle's value, told which handle it is. A band over whole days ends where its last day ends, so
+   * the end handle of `[Oct 22, Oct 30)` is read as «Oct 29» by subtracting the step. Default: the number, or the date
+   * (`YYYY-MM-DD`) on a date axis.
+   */
+  @property({ attribute: false }) valueText: ((t: number, edge: 'start' | 'end') => string) | null = null;
+
   @state() private _placements: LabelPlacement[] = [];
   @state() private _stacked = false;
+  @state() private _wrapped = false;
+  /** The handle being dragged and the range it started from (Escape goes back to it). */
+  private _drag: { edge: 'start' | 'end'; pointer: number; from: [number, number] } | null = null;
   @state() private _tip: { text: string; x: number; y: number } | null = null;
   @state() private _active: string | null = null;
 
@@ -128,6 +170,7 @@ export class TimeLanes extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._endDrag();
     this._resize?.disconnect();
     this._resize = undefined;
   }
@@ -195,8 +238,10 @@ export class TimeLanes extends LitElement {
   private _measure(): void {
     const width = this.getBoundingClientRect().width;
     const stacked = this.stackBelow > 0 && this.lanes.length === 1 && width > 0 && width < this.stackBelow;
-    if (stacked !== this._stacked) {
+    const wrapped = this.wrapBelow > 0 && width > 0 && width < this.wrapBelow;
+    if (stacked !== this._stacked || wrapped !== this._wrapped) {
       this._stacked = stacked;
+      this._wrapped = wrapped;
       return;
     }
     if (stacked) return;
@@ -277,6 +322,8 @@ export class TimeLanes extends LitElement {
   }
 
   private _onKeydown(e: KeyboardEvent): void {
+    // The handles and the app's own controls in the slots keep their keys.
+    if (!(e.target instanceof Node) || !this.renderRoot.contains(e.target) || (e.target instanceof Element && e.target.closest('.handle'))) return;
     const order = this._order();
     const index = order.findIndex((o) => o.key === this._active);
     if (index < 0) return;
@@ -311,6 +358,153 @@ export class TimeLanes extends LitElement {
 
   private _activate(id: string): void {
     this.dispatchEvent(new CustomEvent('segment-activate', { detail: { id }, bubbles: true, composed: true }));
+  }
+
+  /** A click that lands on the lane itself — not on a segment, a handle or a control the app put in a slot. */
+  private _onLaneClick(e: MouseEvent, id: string): void {
+    for (const node of e.composedPath()) {
+      if (node === e.currentTarget) break;
+      if (node instanceof Element && node.matches(INTERACTIVE)) return;
+    }
+    this.dispatchEvent(new CustomEvent('lane-activate', { detail: { id }, bubbles: true, composed: true }));
+  }
+
+  // ── the editable band ─────────────────────────────────────────────────
+
+  private get _editable(): LaneBand | undefined {
+    return this.bands.find((b) => b.editable && b.lane === undefined);
+  }
+
+  /** How far one handle may go, given where the other one stands. */
+  private _limits(b: LaneBand, edge: 'start' | 'end', scale: LaneScale): [number, number] {
+    const start = laneTime(b.start);
+    const end = laneTime(b.end);
+    const min = Math.max(0, b.minSpan ?? 0);
+    const max = b.maxSpan ?? Infinity;
+    return edge === 'start' ? [Math.max(scale.start, end - max), end - min] : [start + min, Math.min(scale.end, start + max)];
+  }
+
+  private _moveHandle(edge: 'start' | 'end', t: number): void {
+    const b = this._editable;
+    if (!b) return;
+    const [lo, hi] = this._limits(b, edge, this._scale);
+    const v = Math.min(Math.max(t, lo), hi);
+    const range: [number, number] = edge === 'start' ? [v, laneTime(b.end)] : [laneTime(b.start), v];
+    if (range[0] === laneTime(b.start) && range[1] === laneTime(b.end)) return;
+    this._emitRange(b.id, range);
+  }
+
+  private _emitRange(id: string, [start, end]: [number, number]): void {
+    this.dispatchEvent(new CustomEvent('band-change', { detail: { id, start, end }, bubbles: true, composed: true }));
+  }
+
+  private _handleKey(e: KeyboardEvent, edge: 'start' | 'end'): void {
+    const b = this._editable;
+    if (!b) return;
+    if (e.key === 'Escape' && this._drag) {
+      this._emitRange(b.id, this._drag.from);
+      this._endDrag();
+      e.preventDefault();
+      return;
+    }
+    const scale = this._scale;
+    const step = this.axis.snap && this.axis.snap > 0 ? this.axis.snap : (scale.end - scale.start) / 100;
+    const inline = getComputedStyle(this).direction === 'rtl' ? -1 : 1;
+    const now = laneTime(edge === 'start' ? b.start : b.end);
+    const [lo, hi] = this._limits(b, edge, scale);
+    const to = ({ ArrowRight: now + step * inline, ArrowLeft: now - step * inline, ArrowUp: now + step, ArrowDown: now - step, Home: lo, End: hi } as Record<string, number>)[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this._moveHandle(edge, to);
+  }
+
+  private _handleDown(e: PointerEvent, edge: 'start' | 'end'): void {
+    const b = this._editable;
+    if (!b || e.button !== 0) return;
+    const handle = e.currentTarget as HTMLElement;
+    handle.focus();
+    this._drag = { edge, pointer: e.pointerId, from: [laneTime(b.start), laneTime(b.end)] };
+    // The drag follows the pointer over the whole window until it is released — capture alone is not enough: the browser
+    // may let it go (a frame boundary), and a 6px handle is left behind by the first move.
+    window.addEventListener('pointermove', this._handleMove);
+    window.addEventListener('pointerup', this._handleUp);
+    window.addEventListener('pointercancel', this._handleUp);
+    try {
+      handle.setPointerCapture(e.pointerId);
+    } catch {
+      // A pointer the browser no longer knows cannot be captured; the window still hears it.
+    }
+    e.preventDefault();
+  }
+
+  private _handleMove = (e: PointerEvent): void => {
+    if (!this._drag || e.pointerId !== this._drag.pointer) return;
+    const axis = this.renderRoot.querySelector<HTMLElement>('.range');
+    if (!axis) return;
+    const box = axis.getBoundingClientRect();
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    const fraction = Math.min(Math.max((rtl ? box.right - e.clientX : e.clientX - box.left) / box.width, 0), 1);
+    const scale = this._scale;
+    this._moveHandle(this._drag.edge, scale.snap(scale.invert(fraction)));
+  };
+
+  private _handleUp = (e: PointerEvent): void => {
+    if (!this._drag || e.pointerId !== this._drag.pointer) return;
+    // A cancelled pointer (the system took it) is not a choice: go back to where the drag started.
+    if (e.type === 'pointercancel') {
+      const b = this._editable;
+      if (b) this._emitRange(b.id, this._drag.from);
+    }
+    this._endDrag();
+  };
+
+  private _endDrag(): void {
+    this._drag = null;
+    window.removeEventListener('pointermove', this._handleMove);
+    window.removeEventListener('pointerup', this._handleUp);
+    window.removeEventListener('pointercancel', this._handleUp);
+  }
+
+  private _valueText(t: number, edge: 'start' | 'end'): string {
+    if (this.valueText) return this.valueText(t, edge);
+    return this.axis.start instanceof Date ? new Date(t).toISOString().slice(0, 10) : String(+t.toFixed(4));
+  }
+
+  /** The editable band in the axis: its range under the tick labels and a slider at each end. */
+  private _range(scale: LaneScale): TemplateResult | typeof nothing {
+    const b = this._editable;
+    if (!b) return nothing;
+    const box = laneBox(scale, b.start, b.end);
+    if (!box) return nothing;
+    const name = b.label ?? b.id;
+    // The numbers read out are steps from the start of the axis (snap steps, else axis units): assistive technology holds
+    // them as small floats, where milliseconds since 1970 lose their last digits. What is spoken is the value text.
+    const per = this.axis.snap && this.axis.snap > 0 ? this.axis.snap : 1;
+    const unit = (t: number) => +((t - scale.start) / per).toFixed(4);
+    const handle = (edge: 'start' | 'end') => {
+      const t = laneTime(edge === 'start' ? b.start : b.end);
+      const [lo, hi] = this._limits(b, edge, scale);
+      return html`<div
+        class="handle"
+        part="handle"
+        role="slider"
+        tabindex="0"
+        data-edge=${edge}
+        aria-label=${(edge === 'start' ? b.startName : b.endName) ?? `${name} ${edge}`}
+        aria-valuemin=${unit(lo)}
+        aria-valuemax=${unit(hi)}
+        aria-valuenow=${unit(t)}
+        aria-valuetext=${this._valueText(t, edge)}
+        style=${styleMap({ insetInlineStart: pct(scale.at(t)) })}
+        @keydown=${(e: KeyboardEvent) => this._handleKey(e, edge)}
+        @pointerdown=${(e: PointerEvent) => this._handleDown(e, edge)}
+      ></div>`;
+    };
+    return html`<div class="range">
+      <div class="window" part="window" style=${styleMap({ insetInlineStart: pct(box.left), width: pct(box.width) })}></div>
+      ${handle('start')}${handle('end')}
+    </div>`;
   }
 
   // ── render ────────────────────────────────────────────────────────────
@@ -451,9 +645,11 @@ export class TimeLanes extends LitElement {
     return html`${bottom
         ? html`<div class="axis-row"><div class="axis" aria-hidden="true">${marks}</div></div>`
         : nothing}
-      <div class="axis-row" data-edge=${this.axisEdge} part="axis">
+      <div class="axis-row" data-edge=${this.axisEdge} part="axis" ?data-range=${!!this._editable}>
         <div class="corner"><slot name="corner"></slot></div>
         <div class="axis" aria-hidden="true">${bottom ? nothing : marks}${rows.map(tickRow)}</div>
+        ${this._range(scale)}
+        <div class="axis-end"><slot name="axis-end"></slot></div>
       </div>`;
   }
 
@@ -465,7 +661,17 @@ export class TimeLanes extends LitElement {
     const sid = slotId(lane.id);
     const markers = this.markers.filter((m) => m.lane === lane.id || (m.lane === undefined && (first || (m.kind ?? 'line') === 'line')));
     const inTrack = (m: LaneMarker) => (m.kind ?? 'line') !== 'line' && m.track !== undefined && tracks.some((t) => t.id === m.track);
-    return html`<div class="lane" part="lane" role="listitem" data-lane=${lane.id} aria-label=${lane.label ?? nothing}>
+    const current = this.currentLane !== null && this.currentLane === lane.id;
+    return html`<div
+      class="lane"
+      part=${current ? 'lane lane-current' : 'lane'}
+      role="listitem"
+      data-lane=${lane.id}
+      ?data-current=${current}
+      aria-current=${current ? 'true' : nothing}
+      aria-label=${lane.label ?? nothing}
+      @click=${(e: MouseEvent) => this._onLaneClick(e, lane.id)}
+    >
       <div class="lane-head">
         <slot name="head-${sid}">
           ${lane.label ? html`<div class="lane-label">${lane.label}</div>` : nothing}
@@ -518,6 +724,7 @@ export class TimeLanes extends LitElement {
       data-labels=${this.labelPlacement}
       data-overflow=${this.labelOverflow}
       ?data-headless=${headless}
+      ?data-wrapped=${this._wrapped}
       ?data-dim=${!!this.highlight}
       @keydown=${this._onKeydown}
     >
