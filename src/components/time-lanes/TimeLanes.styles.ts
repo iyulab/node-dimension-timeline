@@ -501,7 +501,7 @@ export const styles = css`
   }
   .seg[data-tone='danger'] .around[data-at='below'] b,
   .stack li[data-tone='danger'] .cap {
-    color: var(--u-danger-color-strong, #B71C1C);
+    color: var(--u-danger-color-strong, #C62828);
   }
   .seg[data-tone='muted'] .around[data-at='above'],
   .seg[data-tone='muted'] .around b,
