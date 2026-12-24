@@ -186,12 +186,12 @@ describe('d-time-lanes — where things are drawn', () => {
     el.highlight = ['print'];
     await el.updateComplete;
     await new Promise((r) => setTimeout(r, 250));
-    expect(getComputedStyle(seg(el, 'print')).opacity).toBe('1');
-    expect(getComputedStyle(seg(el, 'bind')).opacity).toBe('0.25');
+    await expect.poll(() => getComputedStyle(seg(el, 'print')).opacity).toBe('1');
+    await expect.poll(() => getComputedStyle(seg(el, 'bind')).opacity).toBe('0.25');
     el.highlight = null;
     await el.updateComplete;
     await new Promise((r) => setTimeout(r, 250));
-    expect(getComputedStyle(seg(el, 'bind')).opacity).toBe('1');
+    await expect.poll(() => getComputedStyle(seg(el, 'bind')).opacity).toBe('1');
   });
 
   it('below the stacking width a single lane becomes a list, one row per segment', async () => {
