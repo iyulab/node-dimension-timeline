@@ -176,7 +176,7 @@ export class DimensionSelector extends LitElement {
         ` : nothing}
       ` : nothing}
 
-      <div class="dimension-values" style=${containerStyle}>
+      <div class="dimension-values" .style=${containerStyle}>
         ${filteredValues.length > 0 ? filteredValues.map((value, index) => {
           const position = this.contextPositions.get(value.key);
           // 스크롤에 따라 뷰포트 내에 있는지 확인
@@ -198,11 +198,11 @@ export class DimensionSelector extends LitElement {
           return html`
             <div
               class="dimension-value-item ${hasContextPositions ? 'synced' : ''} ${isSelected ? 'selected' : ''}"
-              style=${itemStyle}
+              .style=${itemStyle}
               @click=${() => this.handleValueClick(value)}
             >
               ${value.color ? html`
-                <div class="color-dot" style="background-color: ${value.color}"></div>
+                <div class="color-dot" .style=${`background-color: ${value.color}`}></div>
               ` : nothing}
               <span class="value-label">${value.label}</span>
               <span class="value-count">${value.count}</span>

@@ -101,7 +101,7 @@ export class ContextSlice extends LitElement {
       ${this.showHeader ? this.renderHeader() : ''}
       <div
         class="context-content"
-        style="height: ${contentHeight}px"
+        .style=${`height: ${contentHeight}px`}
         @dragover=${this.handleDragOver}
         @dragleave=${this.handleDragLeave}
         @drop=${this.handleDrop}
@@ -120,7 +120,7 @@ export class ContextSlice extends LitElement {
           </svg>
         </div>
         ${this.color ? html`
-          <div class="color-indicator" style="background-color: ${this.color}"></div>
+          <div class="color-indicator" .style=${`background-color: ${this.color}`}></div>
         ` : ''}
         <div class="context-label">${this.label || this.dimensionValue}</div>
         <div class="context-badge">${this.taskCount}</div>

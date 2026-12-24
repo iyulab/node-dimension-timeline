@@ -115,7 +115,7 @@ export class TimeAxis extends LitElement {
             return html`
               <div
                 class="time-label primary"
-                style="left: ${clampedLeft}px; width: ${clampedWidth}px"
+                .style=${`left: ${clampedLeft}px; width: ${clampedWidth}px`}
               >
                 ${label.text}
               </div>
@@ -128,7 +128,7 @@ export class TimeAxis extends LitElement {
           ${this.secondaryLabels.map(label => html`
             <div
               class="time-label ${label.major ? 'major' : 'minor'}"
-              style="left: ${label.x}px; width: ${label.width}px"
+              .style=${`left: ${label.x}px; width: ${label.width}px`}
             >
               ${label.text}
             </div>
@@ -138,14 +138,14 @@ export class TimeAxis extends LitElement {
           ${this.highlightToday && this.todayRange ? html`
             <div
               class="today-highlight"
-              style="left: ${this.todayRange.x}px; width: ${this.todayRange.width}px"
+              .style=${`left: ${this.todayRange.x}px; width: ${this.todayRange.width}px`}
             ></div>
           ` : nothing}
         </div>
 
         <!-- 현재 시간 표시 -->
         ${this.showNow && this.nowX !== null ? html`
-          <div class="now-indicator" style="left: ${this.nowX}px"></div>
+          <div class="now-indicator" .style=${`left: ${this.nowX}px`}></div>
         ` : nothing}
       </div>
     `;

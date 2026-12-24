@@ -18,6 +18,12 @@
     width.
   - Arrow keys pressed in a control the app put in a slot stay with that control.
 
+### Fixed
+
+- **Both elements are laid out under a strict content security policy.** Bars, ticks, markers, the time axis and the rows of
+  the dimension list got their place from `style` attributes, which `style-src 'self'` refuses; they are set as properties
+  now, so a page needs no `'unsafe-inline'` for them.
+
 ## [0.10.0] - 2026-12-23
 
 ### Added
