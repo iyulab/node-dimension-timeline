@@ -108,7 +108,7 @@ export interface LaneSegment {
   shortLabel?: string;
   /** A second line (or a trailing part) inside the bar, dropped first when space runs out. */
   caption?: string;
-  /** A quieter line under the caption, drawn only when labels sit around the bar (`label-placement="around"`). */
+  /** A quieter line under the caption, drawn when labels sit around the bar (`label-placement="around"`) and, after the caption, in the stacked list. */
   note?: string;
   /** The current one of its lane: its label is set a step larger when labels sit around the bar. */
   current?: boolean;

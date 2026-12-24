@@ -18,8 +18,19 @@
     width.
   - Arrow keys pressed in a control the app put in a slot stay with that control.
 
+### Changed
+
+- **Words around the bars follow the bar** (`label-placement="around"`): the caption of a `warning` or `danger` segment
+  takes that colour, as an overrun already did, and a `muted` segment — what has not come yet — has a quieter name.
+- **The stacked list says as much as the lane**: a row carries the segment's `note` after its caption, the colour of an
+  overrun, a warning or a danger, and a quieter name for a `muted` segment.
+
 ### Fixed
 
+- **With labels around the bars, a slack band and a pin without a track stand in the row of the bars**, not above it, and a
+  second line under a bar (`note`) keeps clear of the axis.
+- **In forced colours, words outside the bars are read in the system text colour.** They kept the page's own ink, which can
+  be invisible on the colours the user chose.
 - **Both elements are laid out under a strict content security policy.** Bars, ticks, markers, the time axis and the rows of
   the dimension list got their place from `style` attributes, which `style-src 'self'` refuses; they are set as properties
   now, so a page needs no `'unsafe-inline'` for them.

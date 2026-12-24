@@ -702,10 +702,10 @@ export class TimeLanes extends LitElement {
     const longest = Math.max(...rows.map((s) => laneTime(s.end) - laneTime(s.start)), 0) || 1;
     return html`<ul class="stack">
       ${rows.map(
-        (s) => html`<li ?data-current=${s.progress !== undefined}>
+        (s) => html`<li ?data-current=${s.current || s.progress !== undefined} ?data-overrun=${s.overrunAt !== undefined} data-tone=${s.tone ?? 'neutral'}>
           <span class="name" aria-hidden="true">${s.label ?? s.name ?? ''}</span>
           <span class="meter">${this._segment(scale, s, Math.max((laneTime(s.end) - laneTime(s.start)) / longest, 0.06))}</span>
-          <span class="cap" aria-hidden="true">${s.caption ?? ''}</span>
+          <span class="cap" aria-hidden="true">${[s.caption, s.note].filter(Boolean).join(' · ')}</span>
         </li>`,
       )}
     </ul>`;
@@ -723,6 +723,7 @@ export class TimeLanes extends LitElement {
       aria-describedby=${this.summary ? 'summary' : nothing}
       data-labels=${this.labelPlacement}
       data-overflow=${this.labelOverflow}
+      ?data-notes=${this.segments.some((s) => s.note)}
       ?data-headless=${headless}
       ?data-wrapped=${this._wrapped}
       ?data-dim=${!!this.highlight}

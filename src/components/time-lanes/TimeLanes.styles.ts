@@ -191,8 +191,15 @@ export const styles = css`
     position: relative;
     height: var(--_size, var(--_bar));
   }
+  .root[data-labels='around'] {
+    --_around: var(--d-lanes-around-space, 22px);
+  }
   .root[data-labels='around'] .track {
-    margin-block: var(--d-lanes-around-space, 22px);
+    margin-block: var(--_around);
+  }
+  /* a note is a second line under the bar */
+  .root[data-labels='around'][data-notes] .track {
+    margin-block-end: calc(var(--_around) + 1.3 * var(--d-lanes-text-size, var(--u-text-label-size, 13px)));
   }
 
   /* tick lines and bands sit behind the tracks, markers in front */
@@ -227,7 +234,7 @@ export const styles = css`
   }
   .band[data-kind='slack'] {
     inset-block: auto;
-    top: var(--_pad);
+    top: calc(var(--_pad) + var(--_around, 0px));
     height: var(--_bar);
     border-radius: var(--_radius);
     background: repeating-linear-gradient(
@@ -486,8 +493,21 @@ export const styles = css`
     font-weight: 700;
     color: var(--_ink);
   }
-  .seg[data-overrun] .around[data-at='below'] b {
+  /* what stands out in the bar stands out in its words; what has not come yet is quieter */
+  .seg[data-overrun] .around[data-at='below'] b,
+  .seg[data-tone='warning'] .around[data-at='below'] b,
+  .stack li:is([data-overrun], [data-tone='warning']) .cap {
     color: var(--u-warning-color-strong, #8A4A00);
+  }
+  .seg[data-tone='danger'] .around[data-at='below'] b,
+  .stack li[data-tone='danger'] .cap {
+    color: var(--u-danger-color-strong, #B71C1C);
+  }
+  .seg[data-tone='muted'] .around[data-at='above'],
+  .seg[data-tone='muted'] .around b,
+  .stack li[data-tone='muted'] .name {
+    font-weight: 500;
+    color: var(--_weak);
   }
   .seg[data-fit='none'] .around {
     visibility: hidden;
@@ -510,7 +530,7 @@ export const styles = css`
   }
   .pin {
     position: absolute;
-    top: calc(var(--_pad) + var(--_bar) / 2);
+    top: calc(var(--_pad) + var(--_around, 0px) + var(--_bar) / 2);
     width: 14px;
     height: 14px;
     margin: 0;
@@ -723,6 +743,9 @@ export const styles = css`
     color: var(--_weak);
     white-space: nowrap;
   }
+  .stack li:is([data-overrun], [data-tone='warning'], [data-tone='danger']) .cap {
+    font-weight: 600;
+  }
   .stack li[data-current] .name {
     color: var(--_ink);
   }
@@ -741,6 +764,10 @@ export const styles = css`
     }
     .seg[data-shape='dashed'] {
       border-style: dashed;
+    }
+    /* words outside the bar are on the page, not on the bar's paint */
+    .seg[data-shape][data-tone] :is(.around, .around b, .under) {
+      color: CanvasText;
     }
     .seg[data-selected] {
       outline: 3px solid Highlight;
