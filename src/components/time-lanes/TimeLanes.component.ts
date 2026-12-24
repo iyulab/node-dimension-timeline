@@ -1,6 +1,5 @@
 import { html, nothing, LitElement, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
-import { styleMap } from 'lit/directives/style-map.js';
 
 import { styles } from './TimeLanes.styles.js';
 import { createLaneScale, laneBox, laneTime, placeMarkerLabels, type LabelPlacement, type LaneScale } from '../../lanes/LaneScale.js';
@@ -496,13 +495,13 @@ export class TimeLanes extends LitElement {
         aria-valuemax=${unit(hi)}
         aria-valuenow=${unit(t)}
         aria-valuetext=${this._valueText(t, edge)}
-        style=${styleMap({ insetInlineStart: pct(scale.at(t)) })}
+        .style=${`inset-inline-start: ${pct(scale.at(t))}`}
         @keydown=${(e: KeyboardEvent) => this._handleKey(e, edge)}
         @pointerdown=${(e: PointerEvent) => this._handleDown(e, edge)}
       ></div>`;
     };
     return html`<div class="range">
-      <div class="window" part="window" style=${styleMap({ insetInlineStart: pct(box.left), width: pct(box.width) })}></div>
+      <div class="window" part="window" .style=${`inset-inline-start: ${pct(box.left)}; width: ${pct(box.width)}`}></div>
       ${handle('start')}${handle('end')}
     </div>`;
   }
@@ -516,13 +515,14 @@ export class TimeLanes extends LitElement {
     const lit = !this.highlight || this.highlight.includes(s.id);
     const span = laneTime(s.end) - laneTime(s.start);
     const overrun = s.overrunAt !== undefined && span > 0 ? (laneTime(s.overrunAt) - laneTime(s.start)) / span : undefined;
-    const style = {
-      insetInlineStart: pct(box.left),
-      width: `max(${pct(box.width)} - 2px, 3px)`,
-      '--_value': s.value !== undefined ? String(Math.min(Math.max(s.value, 0), 1)) : undefined,
-      '--_p': s.progress !== undefined ? pct(Math.min(Math.max(s.progress, 0), 1)) : undefined,
-      '--_o': overrun !== undefined ? pct(Math.min(Math.max(overrun, 0), 1)) : undefined,
-    };
+    const share = (value: number) => Math.min(Math.max(value, 0), 1);
+    const style = [
+      `inset-inline-start: ${pct(box.left)}`,
+      `width: max(${pct(box.width)} - 2px, 3px)`,
+      s.value !== undefined && `--_value: ${share(s.value)}`,
+      s.progress !== undefined && `--_p: ${pct(share(s.progress))}`,
+      overrun !== undefined && `--_o: ${pct(share(overrun))}`,
+    ].filter(Boolean).join('; ');
     const around = this.labelPlacement === 'around' && stackShare === undefined;
     const text = s.slim || s.value !== undefined || stackShare !== undefined
       ? nothing
@@ -560,7 +560,7 @@ export class TimeLanes extends LitElement {
       aria-label=${s.name ?? ([s.label, s.caption, s.note].filter(Boolean).join(', ') || nothing)}
       aria-description=${s.description ?? nothing}
       aria-pressed=${s.selected === undefined ? nothing : String(s.selected)}
-      style=${styleMap(style)}
+      .style=${style}
       @click=${() => this._activate(s.id)}
       @pointerenter=${(e: Event) => this._enter(e, 'segment', s.id, s.description)}
       @pointerleave=${this._leave}
@@ -576,7 +576,7 @@ export class TimeLanes extends LitElement {
       class="band"
       data-kind=${b.kind ?? 'off'}
       data-tone=${b.tone ?? nothing}
-      style=${styleMap({ insetInlineStart: pct(box.left), width: pct(box.width) })}
+      .style=${`inset-inline-start: ${pct(box.left)}; width: ${pct(box.width)}`}
     >${b.label ?? nothing}</div>`;
   }
 
@@ -586,7 +586,7 @@ export class TimeLanes extends LitElement {
     const at = pct(scale.at(t));
     const kind = m.kind ?? 'line';
     if (kind === 'line') {
-      return html`<div class="line" data-tone=${m.tone ?? nothing} ?data-dashed=${m.dashed} style=${styleMap({ insetInlineStart: at })}></div>`;
+      return html`<div class="line" data-tone=${m.tone ?? nothing} ?data-dashed=${m.dashed} .style=${`inset-inline-start: ${at}`}></div>`;
     }
     const key = `marker:${m.id}`;
     const focusable = !!m.description;
@@ -602,7 +602,7 @@ export class TimeLanes extends LitElement {
       aria-hidden=${focusable ? nothing : 'true'}
       aria-label=${m.name ?? m.label ?? nothing}
       aria-description=${m.description ?? nothing}
-      style=${styleMap({ insetInlineStart: at })}
+      .style=${`inset-inline-start: ${at}`}
       @pointerenter=${(e: Event) => this._enter(e, 'marker', m.id, m.description)}
       @pointerleave=${this._leave}
       @focus=${(e: FocusEvent) => this._onFocus(e, 'marker', m.id, m.description)}
@@ -621,13 +621,13 @@ export class TimeLanes extends LitElement {
         const at = scale.at(t.at);
         if (t.end !== undefined) {
           const width = scale.at(t.end) - at;
-          return html`<span class="tick" data-cell ?data-current=${t.current} ?data-muted=${t.muted} style=${styleMap({ insetInlineStart: pct(at), width: pct(width) })}>${t.label}</span>`;
+          return html`<span class="tick" data-cell ?data-current=${t.current} ?data-muted=${t.muted} .style=${`inset-inline-start: ${pct(at)}; width: ${pct(width)}`}>${t.label}</span>`;
         }
         const edge = at <= 0.001 ? 'start' : at >= 0.999 ? 'end' : nothing;
-        return html`<span class="tick" data-edge=${edge} ?data-current=${t.current} ?data-muted=${t.muted} style=${styleMap({ insetInlineStart: pct(at) })}>${t.label}</span>`;
+        return html`<span class="tick" data-edge=${edge} ?data-current=${t.current} ?data-muted=${t.muted} .style=${`inset-inline-start: ${pct(at)}`}>${t.label}</span>`;
       })}
     </div>`;
-    const marks = html`<div class="marks" style=${styleMap({ height: `${markRows * 18}px` })}>
+    const marks = html`<div class="marks" .style=${`height: ${markRows * 18}px`}>
       ${labelled.map((m) => {
         const place = this._placements.find((p) => p.id === m.id);
         return html`<span
@@ -636,7 +636,7 @@ export class TimeLanes extends LitElement {
           data-tone=${m.tone ?? nothing}
           data-side=${place?.side ?? 'end'}
           ?data-flag=${m.flag}
-          style=${styleMap({ insetInlineStart: pct(scale.at(m.at)), bottom: `${(place?.row ?? 0) * 18}px` })}
+          .style=${`inset-inline-start: ${pct(scale.at(m.at))}; bottom: ${(place?.row ?? 0) * 18}px`}
           >${m.label}</span
         >`;
       })}
@@ -680,9 +680,9 @@ export class TimeLanes extends LitElement {
       </div>
       <div class="plot">
         ${this.bands.filter((b) => b.lane === undefined || b.lane === lane.id).map((b) => this._band(scale, b))}
-        ${rules.map((t) => html`<div class="rule" style=${styleMap({ insetInlineStart: pct(scale.at(t.at)) })}></div>`)}
+        ${rules.map((t) => html`<div class="rule" .style=${`inset-inline-start: ${pct(scale.at(t.at))}`}></div>`)}
         ${tracks.map(
-          (track) => html`<div class="track" data-track=${track.id} ?data-main=${track.id === last} style=${styleMap({ '--_size': track.size ? `${track.size}px` : undefined })}>
+          (track) => html`<div class="track" data-track=${track.id} ?data-main=${track.id === last} .style=${track.size ? `--_size: ${track.size}px` : ''}>
             ${segments.filter((s) => (s.track ?? last) === track.id).map((s) => this._segment(scale, s))}
             ${markers.filter((m) => inTrack(m) && m.track === track.id).map((m) => this._marker(scale, m))}
           </div>`,
@@ -741,7 +741,7 @@ export class TimeLanes extends LitElement {
               ${this.lanes.length ? nothing : html`<slot name="empty"></slot>`}
             </div>`}
       ${this._tip
-        ? html`<div class="tip" role="presentation" style=${styleMap({ insetInlineStart: `${this._tip.x}px`, top: `${this._tip.y}px` })}>${this._tip.text}</div>`
+        ? html`<div class="tip" role="presentation" .style=${`inset-inline-start: ${this._tip.x}px; top: ${this._tip.y}px`}>${this._tip.text}</div>`
         : nothing}
     </div>`;
   }
