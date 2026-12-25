@@ -27,6 +27,9 @@
 
 ### Fixed
 
+- **Marker labels and band words in a tone can be read.** `success`, `warning` and `danger` wrote their words in the colour of
+  the fill — amber on white was about 2:1. They take the text step of the same tone now (4.5:1 or more, light and dark); lines,
+  pins and hatching keep the fill colour.
 - **With labels around the bars, a slack band and a pin without a track stand in the row of the bars**, not above it, and a
   second line under a bar (`note`) keeps clear of the axis.
 - **In forced colours, words outside the bars are read in the system text colour.** They kept the page's own ink, which can

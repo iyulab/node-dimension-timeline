@@ -76,7 +76,7 @@ export const styles = css`
     font-size: var(--d-lanes-text-size, var(--u-text-label-size, 13px));
     font-weight: 600;
     line-height: 18px;
-    color: var(--_tone, var(--_ink));
+    color: var(--_tone-words, var(--_tone, var(--_ink)));
   }
   .mark-label[data-flag] {
     padding: 0 8px;
@@ -86,6 +86,9 @@ export const styles = css`
     color: var(--d-lanes-flag-color, var(--_on-ink));
     line-height: 20px;
     translate: 0 0;
+  }
+  .mark-label[data-flag][data-tone='warning'] {
+    background: var(--_tone-words);
   }
   .mark-label[data-flag][data-side='start'] {
     border-end-start-radius: 6px;
@@ -220,7 +223,7 @@ export const styles = css`
     font-size: var(--d-lanes-text-size, var(--u-text-label-size, 13px));
     font-weight: 600;
     white-space: nowrap;
-    color: var(--_tone, var(--_weak));
+    color: var(--_tone-words, var(--_tone, var(--_weak)));
   }
   .band[data-kind='off'] {
     background: var(--_sunken);
@@ -242,7 +245,7 @@ export const styles = css`
       color-mix(in srgb, var(--_tone, var(--u-success-color, #2E7D32)) 16%, transparent) 0 5px,
       transparent 5px 10px
     );
-    color: var(--_tone, var(--u-success-color-strong, #1B5E20));
+    color: var(--_tone-words, var(--_tone, var(--u-success-color-strong, #1B5E20)));
   }
   .band[data-kind='clash'] {
     inset-block: 4px;
@@ -563,14 +566,18 @@ export const styles = css`
   [data-tone='now'] {
     --_tone: var(--_now);
   }
+  /* a tone's fill is too light to write with — its words take the text step of the same tone */
   [data-tone='success'] {
     --_tone: var(--u-success-color, #2E7D32);
+    --_tone-words: var(--u-success-color-strong, #1B5E20);
   }
   [data-tone='warning'] {
     --_tone: var(--u-warning-color, #FDD835);
+    --_tone-words: var(--u-warning-color-strong, #8A4A00);
   }
   [data-tone='danger'] {
     --_tone: var(--u-danger-color, #D32F2F);
+    --_tone-words: var(--u-danger-color-strong, #C62828);
   }
   [data-tone='muted'] {
     --_tone: var(--_weak);
