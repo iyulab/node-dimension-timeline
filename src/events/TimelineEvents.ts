@@ -2,7 +2,7 @@
  * Timeline 커스텀 이벤트 정의
  */
 
-import type { Task } from '../types/index.js';
+import type { DragFollower, Task } from '../types/index.js';
 
 // ============================================================================
 // Task 이벤트
@@ -28,6 +28,8 @@ export interface TimelineTaskMoveDetail<T = unknown> {
   newEnd: Date;
   originalDimensionValue: string;
   newDimensionValue: string;
+  /** 함께 옮긴 작업들(`resolveDrag`) — 없으면 빈 배열 */
+  followers: DragFollower[];
 }
 
 /**
@@ -40,6 +42,8 @@ export interface TimelineTaskResizeDetail<T = unknown> {
   newStart: Date;
   newEnd: Date;
   edge: 'start' | 'end';
+  /** 함께 옮긴 작업들(`resolveDrag`) — 없으면 빈 배열 */
+  followers: DragFollower[];
 }
 
 /**
@@ -110,6 +114,7 @@ export interface TimelineDragDetail<T = unknown> {
   snappedStart: Date;
   snappedEnd: Date;
   currentDimensionValue: string;
+  followers: DragFollower[];
 }
 
 /**

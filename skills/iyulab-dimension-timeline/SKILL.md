@@ -81,8 +81,11 @@ type Task<T = unknown> = {
   metadata?: T;
 };
 
-type Dimension = { key: string; label: string; icon?: string; values?: { key: string; label: string }[] };
+type Dimension = { key: string; label: string; icon?: string; values?: { key: string; label: string; color?: string }[] };
 ```
+
+Rows stand in the order of `values`; a value that is not listed follows by name, and tasks without a value come last. Only values that
+have tasks get a row.
 
 A dimension is an attribute of the data, not a structure: do not give the lanes meaning of their own.
 
@@ -107,6 +110,13 @@ objects, so subscribers are notified.
 | `zoomable` / `pannable` | `boolean` | `true` | Zoom and drag panning |
 | `tasksDraggable` (`tasks-draggable`) / `tasksResizable` (`tasks-resizable`) | `boolean` | `true` | Move / resize tasks by pointer |
 | `taskHeight` (`task-height`) / `taskGap` (`task-gap`) | `number` | `32` / `4` | Line height and gap in px |
+| `rowPaddingTop` (`row-padding-top`) / `rowPaddingBottom` (`row-padding-bottom`) | `number` | `0` / `32` | Room above the first and below the last line of a row in px |
+| `renderRowLabel` | `(row) => unknown` | `null` | Draws a row's name: gets `{ key, label, color, count }`, returns a lit template or an element. Called for the rows on screen; style with `::part(row-label)` |
+| `snapMinutes` (`snap-minutes`) | `number` | `0` | Step a dragged time goes to; `0` follows the zoom |
+| `snapDate` | `(date, { task, mode, edge, dimensionValue }) => Date` | `null` | Where a dragged time belongs, when a step is not the rule |
+| `canDropInRow` | `(task, dimensionValue) => boolean` | `null` | Rows a task can be moved to; without it a task stays in its row |
+| `resolveDrag` | `(candidate) => DragResolution` | `null` | Corrects, refuses or completes the place under the pointer; see below |
+| `paintOverlay` | `(overlay) => void` | `null` | Paints over the bars; see below |
 | `template` | `string` | `'default'` | Task template name (register custom ones with `TemplateRegistry`) |
 | `timeRegions` | `TimeRegion[]` | `[]` | Shaded spans: `'holiday' \| 'work-shift' \| 'break' \| 'custom'`, optionally recurring |
 | `loading` | `boolean` | `false` | Shows the loading state |
@@ -127,8 +137,8 @@ Methods: `selectTask(id)`, `scrollToDate(date, position?)`, `scrollToTask(id)`, 
 | `timeline-task-select` | `{ task, previousTask, dimensionValue }` - the user selected a task (not raised by `selectTask()` / `scrollToTask()`) |
 | `timeline-task-dblclick` | `TimelineTaskDoubleClickDetail` |
 | `timeline-task-hover` | `TimelineTaskHoverDetail` - the pointer entered a task (not listed in the manifest: the inner canvas raises it) |
-| `timeline-task-move` (cancelable) | `{ task, originalStart, originalEnd, newStart, newEnd, originalDimensionValue, newDimensionValue }` |
-| `timeline-task-resize` (cancelable) | `{ task, originalStart, originalEnd, newStart, newEnd, edge: 'start' \| 'end' }` |
+| `timeline-task-move` (cancelable) | `{ task, originalStart, originalEnd, newStart, newEnd, originalDimensionValue, newDimensionValue, followers }` |
+| `timeline-task-resize` (cancelable) | `{ task, originalStart, originalEnd, newStart, newEnd, edge: 'start' \| 'end', followers }` |
 | `timeline-task-delete-request` | `{ taskId }` - the Delete key on a selected task; the element deletes nothing itself |
 | `timeline-drag-start` / `timeline-drag` / `timeline-drag-end` | `TimelineDragStartDetail` / `TimelineDragDetail` / `{ task, mode, cancelled }` |
 | `timeline-dimension-change` | `{ previousDimension, newDimension }` |
@@ -139,6 +149,35 @@ Methods: `selectTask(id)`, `scrollToDate(date, position?)`, `scrollToTask(id)`, 
 After a move or resize the element writes the new `start` and `end` to the data source with `update()`. To veto or
 replace that (validation, a server round trip), call `event.preventDefault()` on `timeline-task-move` or
 `timeline-task-resize` and persist the change yourself.
+
+## A board people plan on
+
+```js
+timeline.snapMinutes = 15;
+timeline.canDropInRow = (task, machine) => machinesFor(task).has(machine);   // drag between rows
+timeline.resolveDrag = ({ task, start, end, dimensionValue }) => {
+  if (start < earliest(task)) return { start: earliest(task), end: new Date(+earliest(task) + (+end - +start)) }; // correct it
+  if (isClosed(dimensionValue, start)) return false;                          // refuse it: the bar stays where it was
+  return { followers: later(task).map(({ id, by }) => ({ id, start: by.start, end: by.end })) }; // carry others along
+};
+timeline.paintOverlay = ({ ctx, taskRect, resolveColor }) => {                 // a line between two bars
+  const [a, b] = [taskRect('cut'), taskRect('fold')];
+  if (!a || !b) return;
+  ctx.strokeStyle = resolveColor('var(--u-border-color-strong)');
+  ctx.beginPath();
+  ctx.moveTo(a.x + a.width, a.y + a.height / 2);
+  ctx.lineTo(b.x, b.y + b.height / 2);
+  ctx.stroke();
+};
+```
+
+- `resolveDrag` runs on every step of a drag, after snapping. Give all followers each time: one that is left out goes back. Followers are
+  drawn where they are going, come in `followers` of the move, resize and drag events, and are saved together with the task.
+- Moving keeps the length of a task: the start is snapped and the end follows.
+- The rows keep their height during a drag. On a drop in another row the task's value of the active dimension changes; a task with several
+  values trades only the one it left.
+- `paintOverlay` gets canvas coordinates: `dateToX(date)`, `rowRect(value)`, `taskRect(id, value?)` — a dragged bar and its followers are
+  where they are going — and `drag`. Set a new function to repaint when the app's own data changes.
 
 ## Wording and locale
 

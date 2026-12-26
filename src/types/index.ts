@@ -289,4 +289,58 @@ export interface DragState<T = unknown> {
   snappedEnd: Date;
   /** 현재 Dimension 값 */
   currentDimensionValue: string;
+  /** 함께 움직이는 작업들 */
+  followers: DragFollower[];
+}
+
+/** 끄는 중의 후보 자리 — `resolveDrag` 가 받는다. 스냅은 이미 거쳤다 */
+export interface DragCandidate<T = unknown> {
+  /** 끄는 작업(원래 자리 그대로) */
+  task: Task<T>;
+  /** 옮기는가, 어느 끝을 늘리는가 */
+  mode: 'move' | 'resize-start' | 'resize-end';
+  /** 놓으면 될 시작 */
+  start: Date;
+  /** 놓으면 될 끝 */
+  end: Date;
+  /** 놓으면 될 줄 */
+  dimensionValue: string;
+  /** 끌기를 시작한 줄 */
+  originalDimensionValue: string;
+}
+
+/** 끄는 작업을 따라 함께 움직이는 작업의 자리 */
+export interface DragFollower {
+  /** 작업의 식별자 */
+  id: string;
+  start: Date;
+  end: Date;
+  /** 옮겨 갈 줄 — 비우면 제 줄에 있다 */
+  dimensionValue?: string;
+}
+
+/** `resolveDrag` 의 답 — 준 것만 후보를 고친다. `false` 는 그 자리를 막는다(직전 자리에 머문다) */
+export type DragResolution = {
+  start?: Date;
+  end?: Date;
+  dimensionValue?: string;
+  /** 함께 움직일 작업들. 매번 전부를 준다 — 빠진 작업은 제자리로 돌아간다 */
+  followers?: DragFollower[];
+} | false | undefined | void;
+
+/** 캔버스 위에 겹쳐 그리는 함수(`paintOverlay`)가 받는 것 — 좌표는 캔버스의 왼쪽 위에서 잰 CSS 픽셀 */
+export interface TimelineOverlay {
+  ctx: CanvasRenderingContext2D;
+  width: number;
+  height: number;
+  /** 시각의 가로 자리 */
+  dateToX(date: Date): number;
+  /** 줄의 세로 자리 — 그런 줄이 없으면 `null`. 화면 밖이어도 준다 */
+  rowRect(dimensionValue: string): { y: number; height: number } | null;
+  /** 작업 막대의 상자 — 끄는 중인 작업과 따라가는 작업은 옮겨 갈 자리. 작업이 여러 줄에 있으면 줄을 준다 */
+  taskRect(taskId: string, dimensionValue?: string): { x: number; y: number; width: number; height: number } | null;
+  /** 끄는 중이면 지금 후보와 따라가는 작업들 */
+  drag: { taskId: string; start: Date; end: Date; dimensionValue: string; followers: readonly DragFollower[] } | null;
+  /** `var(--…)` 같은 색 표현을 칠할 색으로 */
+  resolveColor(color: string): string;
 }

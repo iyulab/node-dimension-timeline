@@ -5,6 +5,7 @@
 
 import { html, PropertyValues, nothing, LitElement, CSSResultGroup } from 'lit';
 import { property, state } from 'lit/decorators.js';
+import { repeat } from 'lit/directives/repeat.js';
 
 import { styles } from './DimensionSelector.styles.js';
 import type { Dimension, DimensionValue, TimelineLabels } from '../../types/index.js';
@@ -20,6 +21,10 @@ export interface DimensionValueWithCount extends DimensionValue {
 /**
  * 차원 값의 목록 — 활성 차원(`active-dimension`)의 값을 보여 주고, 검색(`show-search`) · 차원 드롭다운(`show-dimension-dropdown`) ·
  * 값 필터(`filterable`)로 고른다. 차원이 바뀌거나(`dimension-change`) 값을 거르거나 누르면(`dimension-filter` · `dimension-value-click`) 알린다.
+ *
+ * @csspart row - 한 줄
+ * @csspart row-label - 줄 이름
+ * @csspart row-count - 줄의 작업 수
  *
  * @customElement d-dimension-selector
  */
@@ -80,6 +85,14 @@ export class DimensionSelector extends LitElement {
   /** Y 스크롤 오프셋 (차트 영역과 동기화) */
   @property({ type: Number, attribute: 'scroll-y' })
   scrollY: number = 0;
+
+  /** 보이는 높이(px) — 있으면 그 안의 줄만 그린다. 0 이면 전부 */
+  @property({ type: Number, attribute: 'viewport-height' })
+  viewportHeight: number = 0;
+
+  /** 줄 이름을 그리는 함수 — 없으면 `label` 을 그린다 */
+  @property({ attribute: false })
+  renderRowLabel: ((row: DimensionValueWithCount) => unknown) | null = null;
 
   /** 동기화 모드 (헤더/검색 숨김) */
   @property({ type: Boolean, attribute: 'sync-mode' })
@@ -177,7 +190,7 @@ export class DimensionSelector extends LitElement {
       ` : nothing}
 
       <div class="dimension-values" .style=${containerStyle}>
-        ${filteredValues.length > 0 ? filteredValues.map((value, index) => {
+        ${filteredValues.length > 0 ? repeat(this.visibleRows(filteredValues), ({ value }) => value.key, ({ value, index }) => {
           const position = this.contextPositions.get(value.key);
           // 스크롤에 따라 뷰포트 내에 있는지 확인
           const itemY = position ? position.y - this.scrollY : 0;
@@ -197,6 +210,7 @@ export class DimensionSelector extends LitElement {
 
           return html`
             <div
+              part="row"
               class="dimension-value-item ${hasContextPositions ? 'synced' : ''} ${isSelected ? 'selected' : ''}"
               .style=${itemStyle}
               @click=${() => this.handleValueClick(value)}
@@ -204,8 +218,8 @@ export class DimensionSelector extends LitElement {
               ${value.color ? html`
                 <div class="color-dot" .style=${`background-color: ${value.color}`}></div>
               ` : nothing}
-              <span class="value-label">${value.label}</span>
-              <span class="value-count">${value.count}</span>
+              <span class="value-label" part="row-label">${this.renderRowLabel ? this.renderRowLabel(value) : value.label}</span>
+              <span class="value-count" part="row-count">${value.count}</span>
               ${isSelected ? html`<div class="selection-indicator"></div>` : nothing}
             </div>
           `;
@@ -313,6 +327,21 @@ export class DimensionSelector extends LitElement {
       v.label.toLowerCase().includes(query) ||
       v.key.toLowerCase().includes(query)
     );
+  }
+
+  /**
+   * 그릴 줄 — 캔버스와 함께 스크롤하는 목록은 보이는 줄만 그린다(줄이 수백이면 스크롤마다 전부를 다시 놓는 값이 크다).
+   * `index` 는 전체에서의 차례다 — 짝수 줄의 바탕이 스크롤해도 바뀌지 않는다.
+   */
+  private visibleRows(values: DimensionValueWithCount[]): { value: DimensionValueWithCount; index: number }[] {
+    const rows = values.map((value, index) => ({ value, index }));
+    if (this.contextPositions.size === 0 || this.viewportHeight <= 0) return rows;
+    return rows.filter(({ value }) => {
+      const position = this.contextPositions.get(value.key);
+      if (!position) return true;
+      const top = position.y - this.scrollY;
+      return top + position.height > 0 && top < this.viewportHeight;
+    });
   }
 
   /**

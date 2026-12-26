@@ -106,6 +106,10 @@ export class TimelineCanvas<T = unknown> extends LitElement {
   @property({ type: String, attribute: 'selected-dimension-value' })
   selectedDimensionValue: string | null = null;
 
+  /** 모든 것 위에 겹쳐 그리는 함수 — 다시 그릴 때마다 불린다 */
+  @property({ attribute: false })
+  overlay: ((ctx: CanvasRenderingContext2D, width: number, height: number) => void) | null = null;
+
   // =========================================================================
   // State
   // =========================================================================
@@ -113,6 +117,8 @@ export class TimelineCanvas<T = unknown> extends LitElement {
   @state() private hoveredTaskId: string | null = null;
   @state() private draggingTaskId: string | null = null;
   @state() private draggingPosition: { x: number; y: number; width: number; height: number } | null = null;
+  private draggingRow: string | null = null;
+  private followers: ReadonlyMap<string, { x: number; y: number; width: number; height: number }> = new Map();
 
   // =========================================================================
   // Private
@@ -227,7 +233,7 @@ export class TimelineCanvas<T = unknown> extends LitElement {
     const renderTriggers = [
       'contexts', 'contextPositions', 'gridLines', 'nowX', 'scrollX', 'scrollY',
       'selectedTaskId', 'selectedDimensionValue', 'showGridLines', 'showNowMarker',
-      'timeRegions', 'contextColors', 'useAlternatingRowColors',
+      'timeRegions', 'contextColors', 'useAlternatingRowColors', 'overlay',
     ];
 
     if (renderTriggers.some(key => changedProperties.has(key))) {
@@ -292,13 +298,16 @@ export class TimelineCanvas<T = unknown> extends LitElement {
         hoveredTaskId: this.hoveredTaskId,
         draggingTaskId: this.draggingTaskId,
         draggingPosition: this.draggingPosition,
+        followers: this.followers,
+        overlay: this.overlay,
         templateName: this.template,
         showGridLines: this.showGridLines,
         showNowMarker: this.showNowMarker,
         timeRegions: this.timeRegions,
         contextColors: this.contextColors,
         useAlternatingRowColors: this.useAlternatingRowColors,
-        selectedDimensionValue: this.selectedDimensionValue,
+        // 다른 줄로 끌고 있으면 놓일 줄이 강조된다
+        selectedDimensionValue: this.draggingRow ?? this.selectedDimensionValue,
         showContextDividers: true,
       }
     );
@@ -458,11 +467,17 @@ export class TimelineCanvas<T = unknown> extends LitElement {
 
   /**
    * 드래그 상태 설정
+   * @param row 놓일 줄 — 강조한다
+   * @param followers 함께 움직이는 작업들의 자리
    */
   setDragging(
     taskId: string | null,
     position: { x: number; y: number; width: number; height: number } | null,
+    row: string | null = null,
+    followers: ReadonlyMap<string, { x: number; y: number; width: number; height: number }> = new Map(),
   ): void {
+    this.draggingRow = row;
+    this.followers = followers;
     this.draggingTaskId = taskId;
     this.draggingPosition = position;
 
@@ -473,6 +488,11 @@ export class TimelineCanvas<T = unknown> extends LitElement {
     }
 
     this.requestRender();
+  }
+
+  /** 색 표현(`var(--…)`)을 칠할 색으로 */
+  resolveColor(color: string): string {
+    return this.colors?.resolve(color) ?? color;
   }
 
   /**
