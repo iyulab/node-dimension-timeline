@@ -119,6 +119,7 @@ objects, so subscribers are notified.
 | `paintOverlay` | `(overlay) => void` | `null` | Paints over the bars; see below |
 | `template` | `string` | `'default'` | Task template name (register custom ones with `TemplateRegistry`) |
 | `timeRegions` | `TimeRegion[]` | `[]` | Shaded spans: `'holiday' \| 'work-shift' \| 'break' \| 'custom'`, optionally recurring |
+| `foldedTimes` | `{ start: Date; end: Date }[]` | `[]` | Stretches the axis leaves out (nights, days off): ticks, bars and drags go over them, and a line stands at each seam. List every one in the period shown. A moved task keeps its elapsed length — use `resolveDrag` to count working time |
 | `loading` | `boolean` | `false` | Shows the loading state |
 | `locale` / `labels` | `string` / `Partial<TimelineLabels>` | `''` / `{}` | Built-in wording; see below |
 | `hideDimensionDropdown` (`hide-dimension-dropdown`) | `boolean` | `false` | Hide the built-in dimension picker when the app has its own |

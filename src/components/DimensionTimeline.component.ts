@@ -7,7 +7,7 @@ import { property, state, query } from 'lit/decorators.js';
 
 import { styles } from './DimensionTimeline.styles.js';
 import type {
-  Task, Dimension, TimeScaleUnit, TimeRegion, TimelineLabels,
+  Task, Dimension, TimeScaleUnit, TimeRange, TimeRegion, TimelineLabels,
   DragState, HitArea, LayoutedTask, DragCandidate, DragResolution, TimelineOverlay,
 } from '../types/index.js';
 import type { DataSource } from '../data/DataSource.js';
@@ -184,6 +184,13 @@ export class DimensionTimeline<T = unknown> extends LitElement {
   /** 타임 영역 목록 (공휴일, 근무시간대 등) */
   @property({ attribute: false })
   timeRegions: TimeRegion[] = [];
+
+  /**
+   * 축에서 접을 구간들 — 밤 · 휴일처럼 쓰지 않는 시간. 눈금 · 격자 · 막대 · 끌기가 그 구간을 건너뛰고, 이음매에 선이 선다.
+   * 보일 기간만큼의 구간을 준다(되풀이는 앱이 편다).
+   */
+  @property({ attribute: false })
+  foldedTimes: TimeRange[] = [];
 
   /** 내장 문구 — 바꿀 키만 넘긴다(나머지는 `locale` 의 등록 문구, 없으면 영어 기본값 `DEFAULT_TIMELINE_LABELS`) */
   @property({ attribute: false })
@@ -409,6 +416,12 @@ export class DimensionTimeline<T = unknown> extends LitElement {
       this.canvasEl?.requestRender();
     }
 
+    // 접은 구간 변경
+    if (changedProperties.has('foldedTimes') && (this.foldedTimes.length > 0 || !this.viewportManager.timeScale.folded.empty)) {
+      this.viewportManager.setFoldedTimes(this.foldedTimes);
+      this.recalculateLayout();
+    }
+
     // 타임 영역 변경
     if (changedProperties.has('timeRegions')) {
       this.updateRenderedTimeRegions();
@@ -472,6 +485,7 @@ export class DimensionTimeline<T = unknown> extends LitElement {
             .visibleRange=${this.viewportManager.getVisibleRange()}
             .pixelsPerUnit=${this.viewportManager.timeScale.pixelsPerUnit}
             .scrollX=${this.viewportManager.scrollX}
+            .datePosition=${this.datePosition}
             .nowX=${this.nowX}
             .axisLabel=${labels.axisLabel}
           ></d-time-axis>
@@ -978,7 +992,7 @@ export class DimensionTimeline<T = unknown> extends LitElement {
   private dragCandidate(drag: DragState<T>, x: number, y: number): DragCandidate<T> {
     const mode = drag.mode as DragCandidate<T>['mode'];
     const deltaX = x - drag.startX;
-    const shifted = (date: Date) => this.viewportManager.xToDate(this.viewportManager.dateToX(date) + deltaX);
+    const shifted = (date: Date, edge: 'start' | 'end') => this.viewportManager.xToDate(this.viewportManager.dateToX(date) + deltaX, edge);
     const dimensionValue = mode === 'move' ? this.rowUnder(drag, y) : drag.originalDimensionValue;
     const snap = (date: Date, edge: 'start' | 'end') => this.snapDragDate(date, { task: drag.task, mode, edge, dimensionValue });
 
@@ -986,13 +1000,13 @@ export class DimensionTimeline<T = unknown> extends LitElement {
     let end = drag.originalEnd;
     if (mode === 'move') {
       // 옮기는 것은 길이를 바꾸지 않는다 — 시작만 붙이고 끝은 따라간다.
-      start = snap(shifted(start), 'start');
+      start = snap(shifted(start, 'start'), 'start');
       end = new Date(start.getTime() + drag.originalEnd.getTime() - drag.originalStart.getTime());
     } else if (mode === 'resize-start') {
-      start = snap(shifted(start), 'start');
+      start = snap(shifted(start, 'start'), 'start');
       if (start >= end) start = drag.snappedStart;
     } else {
-      end = snap(shifted(end), 'end');
+      end = snap(shifted(end, 'end'), 'end');
       if (end <= start) end = drag.snappedEnd;
     }
     return { task: drag.task, mode, start, end, dimensionValue, originalDimensionValue: drag.originalDimensionValue };
@@ -1045,6 +1059,8 @@ export class DimensionTimeline<T = unknown> extends LitElement {
     }
     return null;
   }
+
+  private datePosition = (date: Date): number => this.viewportManager.dateToX(date);
 
   /** 캔버스의 겹그리기 — 앱의 함수에 지금 좌표를 준다. 화면이 다시 그려질 때마다 불린다. */
   private drawOverlay = (ctx: CanvasRenderingContext2D, width: number, height: number): void => {

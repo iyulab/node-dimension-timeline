@@ -241,3 +241,44 @@ it('a double click on an empty place of a row says which row', async () => {
   mouse('dblclick', canvas, area(el).left + 400, area(el).top + 70);
   expect(said).toEqual(['y']);
 });
+
+describe('folded times', () => {
+  // 18:00 ~ next day 09:00, and the whole of the 7th
+  const nights = [3, 4, 5].map((d) => ({ start: at(18, 0, d), end: at(9, 0, d + 1) })).concat({ start: at(18, 0, 6), end: at(9, 0, 8) });
+
+  it('take no room: the bars, the axis and the drag go from the evening to the morning', async () => {
+    const el = await mount([task('a', 'x', 16, 18), { ...task('b', 'y', 9, 10), start: at(9, 0, 6), end: at(11, 0, 6) }], { foldedTimes: nights });
+    el.scrollToDate(at(14), 'start');
+    await frame();
+    await frame();
+    const [a, b] = [await rectOf(el, 'a'), await rectOf(el, 'b')];
+    expect([Math.round(a.x), a.width, Math.round(b.x), b.width]).toEqual([160, 160, 320, 160]);
+    const axis = [...el.shadowRoot!.querySelector('d-time-axis')!.shadowRoot!.querySelectorAll('.secondary-labels .time-label')];
+    const hours = axis.map((l) => l.textContent!.trim());
+    expect(hours.slice(0, 6)).toEqual(['14:00', '15:00', '16:00', '17:00', '9:00', '10:00']);
+    expect(axis.every((l) => l.getBoundingClientRect().width > 1)).toBe(true);
+
+    const drop = await drag(el, 'a', 80 * 3, 0);
+    await drop();
+    expect((await stored(el, 'a')).start).toEqual(at(10, 0, 6));
+    // 끝을 이음매까지 끌면 아침이 아니라 저녁이다
+    const back = await drag(el, 'b', 80 * 7, 0, 'end');
+    await back();
+    expect((await stored(el, 'b')).end).toEqual(at(18, 0, 6));
+  });
+
+  it('keep the middle of the view where it was, and open again', async () => {
+    const el = await mount([task('a', 'x', 12, 13)]);
+    el.scrollToDate(at(12), 'center');
+    await frame();
+    const before = (await rectOf(el, 'a')).x;
+    el.foldedTimes = nights;
+    await el.updateComplete;
+    await frame();
+    expect((await rectOf(el, 'a')).x).toBeCloseTo(before, 0);
+    el.foldedTimes = [];
+    await el.updateComplete;
+    await frame();
+    expect((await rectOf(el, 'a')).x).toBeCloseTo(before, 0);
+  });
+});

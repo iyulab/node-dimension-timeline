@@ -13,6 +13,8 @@
 - **A drag the app takes part in.** `snapMinutes` or `snapDate` decide where a time belongs; `canDropInRow` lets a task move to another
   row; `resolveDrag` corrects or refuses the place under the pointer and names the tasks that move along. Those are drawn where they are
   going, listed as `followers` in the events, and saved together.
+- **`foldedTimes`** leaves stretches out of the axis — nights, days off. Ticks, grid, bars and drags go from one evening to the next morning,
+  with a line at the seam. `TimeScale.setFoldedTimes()` does the same for code that uses the scale alone.
 - **`paintOverlay`** paints over the bars, with the places of times, rows and tasks — a line between two bars, a hint during a drag.
 - **`<d-time-lanes>` can be chosen from, not only read.**
   - **An editable band** (`LaneBand.editable`, spanning every lane) gets two handles on the axis, each a slider: drag it,

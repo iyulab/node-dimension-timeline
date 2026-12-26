@@ -3,6 +3,7 @@
  */
 
 export * from './TimeScale.js';
+export * from './FoldedTime.js';
 export * from './ViewportManager.js';
 export * from './CollisionLayoutEngine.js';
 export * from './IncrementalUpdater.js';
