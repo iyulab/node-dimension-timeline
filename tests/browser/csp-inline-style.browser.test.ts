@@ -65,9 +65,11 @@ describe('no element writes an inline style attribute', () => {
       activeDimension: 'project',
     });
     expect(violations).toEqual([]);
-    const labels = [...root.querySelector('d-time-axis')!.shadowRoot!.querySelectorAll('.time-label')].map((l) => l.getBoundingClientRect().left);
-    expect(new Set(labels).size).toBe(labels.length);
-    expect(labels.length).toBeGreaterThan(1);
+    // Row by row: on the first day of a week or month the upper label and the one below it start at the same place.
+    const axis = root.querySelector('d-time-axis')!.shadowRoot!;
+    const lefts = (row: string) => [...axis.querySelectorAll(`${row} .time-label`)].map((l) => l.getBoundingClientRect().left);
+    for (const row of ['.primary-labels', '.secondary-labels']) expect(new Set(lefts(row)).size, row).toBe(lefts(row).length);
+    expect(lefts('.secondary-labels').length).toBeGreaterThan(1);
     const rows = [...root.querySelector('d-dimension-selector')!.shadowRoot!.querySelectorAll('.dimension-value-item')].map((l) => l.getBoundingClientRect().top);
     expect(new Set(rows).size).toBe(2);
   });
