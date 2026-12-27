@@ -8,6 +8,8 @@
   last unless `values` lists them (`(none)`). A dimension without `values` keeps the order by name. **Changes the order** where an app gave
   `values` for the names only — give them in the order the rows should have.
 - **`rowPaddingTop` and `rowPaddingBottom`** set the room above and below the bars of a row (0 and 32px, as before).
+- **`showEmptyRows`** (`show-empty-rows`) gives every value of `dimensions[].values` a row, also without tasks — an idle machine is where a
+  plan drops the next job.
 - **`renderRowLabel`** draws a row's name with the app's own template or element. The list draws only the rows on screen, so
   hundreds of rows scroll smoothly; the parts `row`, `row-label` and `row-count` can be styled from outside.
 - **A drag the app takes part in.** `snapMinutes` or `snapDate` decide where a time belongs; `canDropInRow` lets a task move to another
@@ -44,6 +46,7 @@
 - **A press without a move is not a move.** It raised `timeline-task-move` with the times the task already had, and wrote them.
 - **The list of rows follows a change of the data.** After a task was changed, added or removed in the data source, the names on the left
   stayed those of the first load.
+- **`maxEditScale` with a word that is no scale turned dragging off without a word.** It warns and reads as `hour`; the type lists the scales.
 - **`timeline-canvas-dblclick` says which row was double-clicked** when no bar is there; `dimensionValue` was always `null`.
 - **Marker labels and band words in a tone can be read.** `success`, `warning` and `danger` wrote their words in the colour of
   the fill — amber on white was about 2:1. They take the text step of the same tone now (4.5:1 or more, light and dark); lines,

@@ -104,6 +104,7 @@ export class CollisionLayoutEngine {
    * @param zoomY Y축 줌 레벨 (기본 1.0)
    * @param locale 행 묶음(차원 값)의 글자 순서를 정하는 로캘 — 없으면 영어. 브라우저 언어가 아니다
    * @param order 앞에 설 행 묶음의 키 — 이 차례대로 서고, 없는 값은 글자 순서로 그 뒤에 선다
+   * @param emptyRows `order` 의 값은 작업이 없어도 줄을 갖는다
    */
   layout<T = unknown>(
     tasks: Task<T>[],
@@ -113,6 +114,7 @@ export class CollisionLayoutEngine {
     zoomY: number = 1.0,
     locale?: string,
     order?: readonly string[],
+    emptyRows: boolean = false,
   ): LayoutResult<T> {
     const startTime = performance.now();
 
@@ -123,7 +125,7 @@ export class CollisionLayoutEngine {
     const paddingBottom = this.options.rowPaddingBottom * zoomY;
 
     // Dimension 값별로 그룹화
-    const grouped = this.groupByDimension(tasks, dimensionKey, locale, order);
+    const grouped = this.groupByDimension(tasks, dimensionKey, locale, order, emptyRows);
 
     // 각 그룹별로 레이아웃 계산
     const contexts: ContextLayoutResult<T>[] = [];
@@ -231,10 +233,11 @@ export class CollisionLayoutEngine {
     dimensionKey: string,
     locale?: string,
     order: readonly string[] = [],
+    emptyRows: boolean = false,
   ): Map<string, Task<T>[]> {
     const collator = textCollator(locale);
     const place = new Map(order.map((key, index) => [key, index]));
-    const grouped = new Map<string, Task<T>[]>();
+    const grouped = new Map<string, Task<T>[]>(emptyRows ? order.map((key) => [key, []]) : []);
 
     for (const task of tasks) {
       const value = task.dimensions[dimensionKey];

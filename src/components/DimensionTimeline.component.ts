@@ -146,9 +146,16 @@ export class DimensionTimeline<T = unknown> extends LitElement {
   @property({ type: Number, attribute: 'disable-edit-zoom-threshold' })
   disableEditZoomThreshold: number = 0.6;
 
-  /** 이동/리사이즈 허용 최대 스케일 단위 (이 스케일 이상 zoom-out 시 선택만 가능) */
+  /**
+   * 이동 · 리사이즈를 할 수 있는 가장 넓은 눈금 — `10min` `30min` `hour` `6hour` `12hour` `day` `week` `month` 중 하나.
+   * 이보다 넓게(zoom-out) 보이면 선택만 된다. 그 밖의 값은 경고를 내고 `hour` 로 읽는다.
+   */
   @property({ type: String, attribute: 'max-edit-scale' })
-  maxEditScale: string = 'hour';
+  maxEditScale: TimeScaleUnit = 'hour';
+
+  /** `dimensions[].values` 의 값은 작업이 없어도 줄을 갖는다 — 비어 있는 설비 · 사람의 줄로 끌어다 놓을 수 있다 */
+  @property({ type: Boolean, attribute: 'show-empty-rows' })
+  showEmptyRows: boolean = false;
 
   /** 템플릿 */
   @property({ type: String })
@@ -374,7 +381,7 @@ export class DimensionTimeline<T = unknown> extends LitElement {
     super.willUpdate(changedProperties);
 
     // 줄의 차례는 정의 값의 차례다
-    if (this.layoutResult && changedProperties.has('dimensions')) this.recalculateLayout();
+    if (changedProperties.has('showEmptyRows') || ((this.layoutResult || this.showEmptyRows) && changedProperties.has('dimensions'))) this.recalculateLayout();
 
     // 줄 이름은 문구 · 정의 값에서 나온다 — 바뀌면 그리기 전에 다시 만든다
     if (this.layoutResult && (changedProperties.has('labels') || changedProperties.has('locale') || changedProperties.has('dimensions'))) {
@@ -593,7 +600,7 @@ export class DimensionTimeline<T = unknown> extends LitElement {
 
   /**
    * 왼쪽 줄 목록 — **캔버스의 맥락과 같은 줄**이다. 작업이 있으면 레이아웃의 맥락(= 작업이 있는 값)마다 한 줄이고,
-   * `dimensions[].values` 는 그 줄의 이름 · 색을 정하는 이름표일 뿐 작업이 없는 값의 줄을 만들지 않는다.
+   * `dimensions[].values` 는 그 줄의 이름 · 색을 정하는 이름표일 뿐 작업이 없는 값의 줄을 만들지 않는다(`showEmptyRows` 면 만든다).
    * 값이 없는 작업의 줄은 `labels.unassigned` 로 이름 붙는다. 작업이 하나도 없으면(맥락이 없으면) 정의된 값이
    * 고를 수 있는 목록으로 남는다.
    */
@@ -622,7 +629,7 @@ export class DimensionTimeline<T = unknown> extends LitElement {
   // =========================================================================
 
   private recalculateLayout(): void {
-    if (this.tasks.length === 0 || !this.activeDimension) {
+    if ((this.tasks.length === 0 && !this.showEmptyRows) || !this.activeDimension) {
       this.layoutResult = null;
       this.contextPositions.clear();
       this.contextColors = [];
@@ -641,6 +648,7 @@ export class DimensionTimeline<T = unknown> extends LitElement {
       this.viewportManager.zoomY, // Y축 줌 레벨
       this.locale || this.closest('[lang]')?.getAttribute('lang') || undefined, // 행 묶음의 글자 순서
       definedValues.map(value => value.key),
+      this.showEmptyRows,
     );
 
     // Context 위치 계산 및 색상 정보
@@ -799,7 +807,11 @@ export class DimensionTimeline<T = unknown> extends LitElement {
     // 스케일이 maxEditScale보다 zoom-out 되었으면 선택만 가능
     const scaleOrder = ['10min', '30min', 'hour', '6hour', '12hour', 'day', 'week', 'month'];
     const currentIdx = scaleOrder.indexOf(this.viewportManager.scaleUnit);
-    const maxIdx = scaleOrder.indexOf(this.maxEditScale);
+    let maxIdx = scaleOrder.indexOf(this.maxEditScale);
+    if (maxIdx < 0) {
+      console.warn(`[@iyulab/dimension-timeline] maxEditScale "${this.maxEditScale}" is no scale - set one of ${scaleOrder.join(', ')}; "hour" is used until then`);
+      maxIdx = scaleOrder.indexOf('hour');
+    }
     if (currentIdx > maxIdx) {
       return; // 선택만 하고 드래그 시작 안 함
     }

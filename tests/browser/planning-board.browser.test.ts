@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../src/components/DimensionTimeline.js';
 import type { DimensionTimeline } from '../../src/components/DimensionTimeline.js';
 import { ArrayDataSource } from '../../src/data/ArrayDataSource.js';
@@ -86,6 +86,30 @@ describe('rows', () => {
     expect(rows(await mount(four))).toEqual(['eq-1', 'eq-2', 'eq-10', 'Unassigned']);
   });
 
+  it('are there for every value given when asked for, also without tasks, and take a drop', async () => {
+    const el = await mount([task('a', 'one', 9, 10)], { canDropInRow: () => true }, ['idle', 'one', 'free']);
+    expect(rows(el)).toEqual(['one']);
+    el.showEmptyRows = true;
+    await el.updateComplete;
+    await frame();
+    expect(rows(el)).toEqual(['idle', 'one', 'free']);
+    expect((await rectOf(el, 'a')).y, 'below the empty row').toBe(64);
+    await (await drag(el, 'a', 0, 64))();
+    expect((await stored(el, 'a')).dimensions.worker).toBe('free');
+    expect(rows(el), 'the row it left stays').toEqual(['idle', 'one', 'free']);
+    el.showEmptyRows = false;
+    await el.updateComplete;
+    await frame();
+    expect(rows(el)).toEqual(['free']);
+  });
+
+  it('are there before the first task when asked for', async () => {
+    const el = await mount([], { showEmptyRows: true }, ['idle', 'one']);
+    const at = el.shadowRoot!.querySelector('d-dimension-selector')!.shadowRoot!.querySelectorAll('.dimension-value-item');
+    expect(rows(el)).toEqual(['idle', 'one']);
+    expect(at[1].getBoundingClientRect().top - at[0].getBoundingClientRect().top).toBe(64);
+  });
+
   it('take the room asked for above and below the bars', async () => {
     const plain = await mount(four);
     const step = (await rectOf(plain, 'b')).y - (await rectOf(plain, 'a')).y;
@@ -128,6 +152,15 @@ describe('dragging', () => {
     const drop = await drag(el, 'a', 80 * 1.2, 0); // an hour is 80px → 1h12
     await drop();
     expect([(await stored(el, 'a')).start, (await stored(el, 'a')).end]).toEqual([at(10, 15), at(10, 55)]);
+  });
+
+  it('an unknown maxEditScale is told and does not turn dragging off', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = await mount([task('a', 'x', 9, 10)], { snapMinutes: 60, maxEditScale: 'hours' as 'hour' });
+    await (await drag(el, 'a', 80, 0))();
+    expect((await stored(el, 'a')).start).toEqual(at(10));
+    expect(warn.mock.calls.flat().join()).toContain('maxEditScale "hours"');
+    warn.mockRestore();
   });
 
   it('asks the app where a time belongs', async () => {

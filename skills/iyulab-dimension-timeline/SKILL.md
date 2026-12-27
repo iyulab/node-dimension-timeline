@@ -85,7 +85,7 @@ type Dimension = { key: string; label: string; icon?: string; values?: { key: st
 ```
 
 Rows stand in the order of `values`; a value that is not listed follows by name, and tasks without a value come last. Only values that
-have tasks get a row.
+have tasks get a row; `showEmptyRows` gives every listed value one.
 
 A dimension is an attribute of the data, not a structure: do not give the lanes meaning of their own.
 
@@ -177,6 +177,8 @@ timeline.paintOverlay = ({ ctx, taskRect, resolveColor }) => {                 /
 - Moving keeps the length of a task: the start is snapped and the end follows.
 - The rows keep their height during a drag. On a drop in another row the task's value of the active dimension changes; a task with several
   values trades only the one it left.
+- Dragging works up to the scale `maxEditScale` (default `hour`): one of `10min`, `30min`, `hour`, `6hour`, `12hour`, `day`, `week`, `month`.
+  Zoomed out further, a task can only be selected.
 - `paintOverlay` gets canvas coordinates: `dateToX(date)`, `rowRect(value)`, `taskRect(id, value?)` — a dragged bar and its followers are
   where they are going — and `drag`. Set a new function to repaint when the app's own data changes.
 
