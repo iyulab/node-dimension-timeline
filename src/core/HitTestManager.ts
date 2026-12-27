@@ -119,7 +119,7 @@ export class HitTestManager<T = unknown> {
     return {
       task: null,
       area: 'none',
-      dimensionValue: this.findDimensionAtY(adjustedY),
+      dimensionValue: this.findDimensionValueAtY(y, scrollY),
     };
   }
 
@@ -242,16 +242,6 @@ export class HitTestManager<T = unknown> {
     return 'body';
   }
 
-  /**
-   * Y 좌표에 해당하는 Dimension 값 찾기
-   * (contextPositions 캐싱 필요 시 확장)
-   */
-  private findDimensionAtY(_y: number): string | null {
-    // 현재 구현에서는 contextPositions를 저장하지 않으므로 null 반환
-    // 필요시 buildIndex에서 contextPositions도 저장하여 구현
-    return null;
-  }
-
   // =========================================================================
   // Context Position 확장 (선택적)
   // =========================================================================
@@ -266,7 +256,7 @@ export class HitTestManager<T = unknown> {
   }
 
   /**
-   * Y 좌표에 해당하는 Dimension 값 찾기 (확장 버전)
+   * Y 좌표에 해당하는 Dimension 값 찾기
    */
   findDimensionValueAtY(y: number, scrollY: number): string | null {
     const adjustedY = y + scrollY;

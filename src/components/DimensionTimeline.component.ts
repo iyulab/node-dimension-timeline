@@ -7,8 +7,8 @@ import { property, state, query } from 'lit/decorators.js';
 
 import { styles } from './DimensionTimeline.styles.js';
 import type {
-  Task, Dimension, TimeScaleUnit, TimeRegion, TimelineLabels,
-  DragState, HitArea,
+  Task, Dimension, TimeScaleUnit, TimeRange, TimeRegion, TimelineLabels,
+  DragState, HitArea, LayoutedTask, DragCandidate, DragResolution, TimelineOverlay,
 } from '../types/index.js';
 import type { DataSource } from '../data/DataSource.js';
 import type { TimelineEventMap } from '../events/TimelineEvents.js';
@@ -24,9 +24,25 @@ import type { GridLine, RenderedTimeRegion, ContextColorInfo } from '../core/Tas
 import { snapToUnit } from '../utilities/DateUtils.js';
 import { resolveLabels } from '../utilities/Labels.js';
 
+type TaskBox = { x: number; y: number; width: number; height: number };
+
+/** `snapDate` 가 받는 것 — 무엇의 어느 끝을 붙이는가 */
+export interface DragSnapContext<T = unknown> {
+  task: Task<T>;
+  mode: DragCandidate<T>['mode'];
+  /** 붙일 끝 — 옮길 때는 `start` 만 묻고 끝은 길이를 지켜 따라간다 */
+  edge: 'start' | 'end';
+  /** 놓일 줄 */
+  dimensionValue: string;
+}
+
 /**
  * 작업을 고정된 행이 아닌 **관심 차원(Dimension)** 기준으로 시간축에 배치하는 타임라인 — 작업이 겹칠 때만 시각적으로 개행되며
  * 행 자체는 의미를 가지지 않는다. 시간축 · 차원 선택기 · 차원 값별 조각 · 캔버스를 한 요소로 묶는다.
+ *
+ * @csspart row - 왼쪽 목록의 한 줄
+ * @csspart row-label - 줄 이름
+ * @csspart row-count - 줄의 작업 수
  *
  * @customElement d-dimension-timeline
  */
@@ -100,13 +116,46 @@ export class DimensionTimeline<T = unknown> extends LitElement {
   @property({ type: Boolean, attribute: 'tasks-resizable' })
   tasksResizable: boolean = true;
 
+  /** 끌 때 붙는 간격(분) — `15` 면 15분 단위. `0` 이면 보이는 척도가 정한다 */
+  @property({ type: Number, attribute: 'snap-minutes' })
+  snapMinutes: number = 0;
+
+  /** 끌 때 시각을 붙이는 함수 — 근무 시작 · 앞 작업의 끝처럼 규칙이 간격이 아닐 때. `snapMinutes` 보다 앞선다 */
+  @property({ attribute: false })
+  snapDate: ((date: Date, context: DragSnapContext<T>) => Date) | null = null;
+
+  /**
+   * 작업을 다른 줄로 옮길 수 있는가 — 그 줄이 받으면 `true`. 주지 않으면 작업은 제 줄 안에서만 움직인다.
+   * 놓으면 작업의 활성 Dimension 값이 그 줄의 값으로 바뀐다.
+   */
+  @property({ attribute: false })
+  canDropInRow: ((task: Task<T>, dimensionValue: string) => boolean) | null = null;
+
+  /**
+   * 끄는 동안 매번 불리는 함수 — 후보 자리를 고치거나(`start` · `end` · `dimensionValue`), 막거나(`false`), 함께 움직일 작업의
+   * 자리(`followers`)를 돌려준다. 따라가는 작업은 끄는 동안 옮겨 갈 자리에 그려지고, 놓으면 함께 저장된다.
+   */
+  @property({ attribute: false })
+  resolveDrag: ((candidate: DragCandidate<T>) => DragResolution) | null = null;
+
+  /** 캔버스 위에 겹쳐 그리는 함수 — 작업을 잇는 선, 끄는 동안의 안내. 다시 그릴 때마다 불린다 */
+  @property({ attribute: false })
+  paintOverlay: ((overlay: TimelineOverlay) => void) | null = null;
+
   /** 이동/리사이즈 비활성화 줌 레벨 임계치 (이 값 이하면 선택만 가능) */
   @property({ type: Number, attribute: 'disable-edit-zoom-threshold' })
   disableEditZoomThreshold: number = 0.6;
 
-  /** 이동/리사이즈 허용 최대 스케일 단위 (이 스케일 이상 zoom-out 시 선택만 가능) */
+  /**
+   * 이동 · 리사이즈를 할 수 있는 가장 넓은 눈금 — `10min` `30min` `hour` `6hour` `12hour` `day` `week` `month` 중 하나.
+   * 이보다 넓게(zoom-out) 보이면 선택만 된다. 그 밖의 값은 경고를 내고 `hour` 로 읽는다.
+   */
   @property({ type: String, attribute: 'max-edit-scale' })
-  maxEditScale: string = 'hour';
+  maxEditScale: TimeScaleUnit = 'hour';
+
+  /** `dimensions[].values` 의 값은 작업이 없어도 줄을 갖는다 — 비어 있는 설비 · 사람의 줄로 끌어다 놓을 수 있다 */
+  @property({ type: Boolean, attribute: 'show-empty-rows' })
+  showEmptyRows: boolean = false;
 
   /** 템플릿 */
   @property({ type: String })
@@ -120,6 +169,21 @@ export class DimensionTimeline<T = unknown> extends LitElement {
   @property({ type: Number, attribute: 'task-gap' })
   taskGap: number = 4;
 
+  /** 줄(차원 값)의 위 여백(px) — 첫 막대 위 */
+  @property({ type: Number, attribute: 'row-padding-top' })
+  rowPaddingTop: number = 0;
+
+  /** 줄(차원 값)의 아래 여백(px) — 마지막 막대 아래. 줄 이름이 막대 하나보다 높으면 이만큼이 자리를 준다 */
+  @property({ type: Number, attribute: 'row-padding-bottom' })
+  rowPaddingBottom: number = 32;
+
+  /**
+   * 줄 이름을 그리는 함수 — 줄의 `key` · `label` · `color` · `count` 를 받아 lit 템플릿이나 DOM 요소를 돌려준다. 보이는 줄마다 불린다.
+   * 없으면 `label` 을 그린다. 바깥에서는 `::part(row-label)` 로 꾸민다.
+   */
+  @property({ attribute: false })
+  renderRowLabel: ((row: DimensionValueWithCount) => unknown) | null = null;
+
   /** 로딩 상태 */
   @property({ type: Boolean, reflect: true })
   loading: boolean = false;
@@ -127,6 +191,13 @@ export class DimensionTimeline<T = unknown> extends LitElement {
   /** 타임 영역 목록 (공휴일, 근무시간대 등) */
   @property({ attribute: false })
   timeRegions: TimeRegion[] = [];
+
+  /**
+   * 축에서 접을 구간들 — 밤 · 휴일처럼 쓰지 않는 시간. 눈금 · 격자 · 막대 · 끌기가 그 구간을 건너뛰고, 이음매에 선이 선다.
+   * 보일 기간만큼의 구간을 준다(되풀이는 앱이 편다).
+   */
+  @property({ attribute: false })
+  foldedTimes: TimeRange[] = [];
 
   /** 내장 문구 — 바꿀 키만 넘긴다(나머지는 `locale` 의 등록 문구, 없으면 영어 기본값 `DEFAULT_TIMELINE_LABELS`) */
   @property({ attribute: false })
@@ -181,7 +252,6 @@ export class DimensionTimeline<T = unknown> extends LitElement {
   private realtimeTimer: number | null = null;
 
   private dragState: DragState<T> | null = null;
-  private collapsedContexts: Set<string> = new Set();
   private resizeObserver: ResizeObserver | null = null;
 
   // =========================================================================
@@ -310,6 +380,9 @@ export class DimensionTimeline<T = unknown> extends LitElement {
   protected willUpdate(changedProperties: PropertyValues): void {
     super.willUpdate(changedProperties);
 
+    // 줄의 차례는 정의 값의 차례다
+    if (changedProperties.has('showEmptyRows') || ((this.layoutResult || this.showEmptyRows) && changedProperties.has('dimensions'))) this.recalculateLayout();
+
     // 줄 이름은 문구 · 정의 값에서 나온다 — 바뀌면 그리기 전에 다시 만든다
     if (this.layoutResult && (changedProperties.has('labels') || changedProperties.has('locale') || changedProperties.has('dimensions'))) {
       this.dimensionValues = this.calculateDimensionValues();
@@ -335,11 +408,24 @@ export class DimensionTimeline<T = unknown> extends LitElement {
     }
 
     // 레이아웃 옵션 변경
-    if (changedProperties.has('taskHeight') || changedProperties.has('taskGap') || changedProperties.has('locale')) {
+    if (['taskHeight', 'taskGap', 'rowPaddingTop', 'rowPaddingBottom', 'locale'].some(key => changedProperties.has(key))) {
       this.layoutEngine.setOptions({
         taskHeight: this.taskHeight,
         taskGap: this.taskGap,
+        rowPaddingTop: this.rowPaddingTop,
+        rowPaddingBottom: this.rowPaddingBottom,
       });
+      this.recalculateLayout();
+    }
+
+    // 겹그리기 함수가 바뀌면 다시 그린다 — 캔버스에는 늘 같은 함수가 가 있다
+    if (changedProperties.has('paintOverlay')) {
+      this.canvasEl?.requestRender();
+    }
+
+    // 접은 구간 변경
+    if (changedProperties.has('foldedTimes') && (this.foldedTimes.length > 0 || !this.viewportManager.timeScale.folded.empty)) {
+      this.viewportManager.setFoldedTimes(this.foldedTimes);
       this.recalculateLayout();
     }
 
@@ -406,6 +492,7 @@ export class DimensionTimeline<T = unknown> extends LitElement {
             .visibleRange=${this.viewportManager.getVisibleRange()}
             .pixelsPerUnit=${this.viewportManager.timeScale.pixelsPerUnit}
             .scrollX=${this.viewportManager.scrollX}
+            .datePosition=${this.datePosition}
             .nowX=${this.nowX}
             .axisLabel=${labels.axisLabel}
           ></d-time-axis>
@@ -419,6 +506,9 @@ export class DimensionTimeline<T = unknown> extends LitElement {
             .dimensionValues=${this.dimensionValues}
             .contextPositions=${this.contextPositions}
             .scrollY=${this.viewportManager.scrollY}
+            .viewportHeight=${this.viewportManager.height}
+            .renderRowLabel=${this.renderRowLabel}
+            exportparts="row, row-label, row-count"
             .zoomY=${this.viewportManager.zoomY}
             .contextColors=${this.getContextColorsMap()}
             .selectedDimensionValue=${this.selectedDimensionValue}
@@ -448,6 +538,7 @@ export class DimensionTimeline<T = unknown> extends LitElement {
               .template=${this.template}
               .timeRegions=${this.renderedTimeRegions}
               .contextColors=${this.contextColors}
+              .overlay=${this.paintOverlay ? this.drawOverlay : null}
               @timeline-task-mousedown=${this.handleTaskMouseDown}
               @timeline-task-dblclick=${this.handleTaskDoubleClick}
               @timeline-canvas-dblclick=${this.handleCanvasDoubleClick}
@@ -501,11 +592,7 @@ export class DimensionTimeline<T = unknown> extends LitElement {
       const result = await this.dataSource.query();
       this.tasks = result.tasks;
 
-      // 레이아웃 계산 — 왼쪽 줄은 이 레이아웃의 맥락에서 나온다
       this.recalculateLayout();
-
-      // Dimension 값별 카운트 계산
-      this.dimensionValues = this.calculateDimensionValues();
     } finally {
       this.loading = false;
     }
@@ -513,7 +600,7 @@ export class DimensionTimeline<T = unknown> extends LitElement {
 
   /**
    * 왼쪽 줄 목록 — **캔버스의 맥락과 같은 줄**이다. 작업이 있으면 레이아웃의 맥락(= 작업이 있는 값)마다 한 줄이고,
-   * `dimensions[].values` 는 그 줄의 이름 · 색을 정하는 이름표일 뿐 작업이 없는 값의 줄을 만들지 않는다.
+   * `dimensions[].values` 는 그 줄의 이름 · 색을 정하는 이름표일 뿐 작업이 없는 값의 줄을 만들지 않는다(`showEmptyRows` 면 만든다).
    * 값이 없는 작업의 줄은 `labels.unassigned` 로 이름 붙는다. 작업이 하나도 없으면(맥락이 없으면) 정의된 값이
    * 고를 수 있는 목록으로 남는다.
    */
@@ -542,15 +629,17 @@ export class DimensionTimeline<T = unknown> extends LitElement {
   // =========================================================================
 
   private recalculateLayout(): void {
-    if (this.tasks.length === 0 || !this.activeDimension) {
+    if ((this.tasks.length === 0 && !this.showEmptyRows) || !this.activeDimension) {
       this.layoutResult = null;
       this.contextPositions.clear();
       this.contextColors = [];
+      this.dimensionValues = this.calculateDimensionValues();
       return;
     }
 
     // NOTE: visibleRange를 전달하지 않아 모든 Task를 레이아웃
     // 렌더링 시 뷰포트 필터링이 적용됨
+    const definedValues = this.dimensions.find(d => d.key === this.activeDimension)?.values ?? [];
     this.layoutResult = this.layoutEngine.layout(
       this.tasks,
       this.activeDimension,
@@ -558,6 +647,8 @@ export class DimensionTimeline<T = unknown> extends LitElement {
       undefined, // visibleRange
       this.viewportManager.zoomY, // Y축 줌 레벨
       this.locale || this.closest('[lang]')?.getAttribute('lang') || undefined, // 행 묶음의 글자 순서
+      definedValues.map(value => value.key),
+      this.showEmptyRows,
     );
 
     // Context 위치 계산 및 색상 정보
@@ -565,15 +656,9 @@ export class DimensionTimeline<T = unknown> extends LitElement {
     this.contextPositions.clear();
     this.contextColors = [];
 
-    const dimension = this.dimensions.find(d => d.key === this.activeDimension);
-    const definedValues = dimension?.values ?? [];
-    const zoomY = this.viewportManager.zoomY;
-    const scaledHeaderHeight = 32 * zoomY; // 헤더 높이도 줌 적용
-
     for (let i = 0; i < this.layoutResult.contexts.length; i++) {
       const context = this.layoutResult.contexts[i];
-      const collapsed = this.collapsedContexts.has(context.dimensionValue);
-      const height = collapsed ? scaledHeaderHeight : context.height + scaledHeaderHeight;
+      const height = context.height;
 
       this.contextPositions.set(context.dimensionValue, {
         y: currentY,
@@ -590,6 +675,9 @@ export class DimensionTimeline<T = unknown> extends LitElement {
 
       currentY += height;
     }
+
+    // 왼쪽 줄은 이 레이아웃의 맥락에서 나온다 — 작업이 줄을 옮기거나 사라지면 함께 바뀐다
+    this.dimensionValues = this.calculateDimensionValues();
 
     // 콘텐츠 높이를 ViewportManager에 설정 (경계 체크용)
     this.viewportManager.setContentBounds(currentY);
@@ -719,7 +807,11 @@ export class DimensionTimeline<T = unknown> extends LitElement {
     // 스케일이 maxEditScale보다 zoom-out 되었으면 선택만 가능
     const scaleOrder = ['10min', '30min', 'hour', '6hour', '12hour', 'day', 'week', 'month'];
     const currentIdx = scaleOrder.indexOf(this.viewportManager.scaleUnit);
-    const maxIdx = scaleOrder.indexOf(this.maxEditScale);
+    let maxIdx = scaleOrder.indexOf(this.maxEditScale);
+    if (maxIdx < 0) {
+      console.warn(`[@iyulab/dimension-timeline] maxEditScale "${this.maxEditScale}" is no scale - set one of ${scaleOrder.join(', ')}; "hour" is used until then`);
+      maxIdx = scaleOrder.indexOf('hour');
+    }
     if (currentIdx > maxIdx) {
       return; // 선택만 하고 드래그 시작 안 함
     }
@@ -854,6 +946,7 @@ export class DimensionTimeline<T = unknown> extends LitElement {
       snappedStart: task.start,
       snappedEnd: task.end,
       currentDimensionValue: dimensionValue,
+      followers: [],
     };
 
     this.emit('timeline-drag-start', {
@@ -865,113 +958,184 @@ export class DimensionTimeline<T = unknown> extends LitElement {
   }
 
   private updateDrag(clientX: number, clientY: number): void {
-    if (!this.dragState) return;
+    const drag = this.dragState;
+    if (!drag) return;
 
     const rect = this.canvasArea?.getBoundingClientRect();
     if (!rect) return;
     const x = clientX - rect.left;
     const y = clientY - rect.top;
 
-    const deltaX = x - this.dragState.startX;
-    const deltaMs = (deltaX / this.viewportManager.timeScale.pixelsPerUnit) *
-                    this.getMsPerUnit(this.scale);
-
-    let newStart = this.dragState.originalStart;
-    let newEnd = this.dragState.originalEnd;
-
-    if (this.dragState.mode === 'move') {
-      newStart = new Date(this.dragState.originalStart.getTime() + deltaMs);
-      newEnd = new Date(this.dragState.originalEnd.getTime() + deltaMs);
-    } else if (this.dragState.mode === 'resize-start') {
-      newStart = new Date(this.dragState.originalStart.getTime() + deltaMs);
-      if (newStart.getTime() >= newEnd.getTime()) {
-        newStart = new Date(newEnd.getTime() - 60000); // 최소 1분
-      }
-    } else if (this.dragState.mode === 'resize-end') {
-      newEnd = new Date(this.dragState.originalEnd.getTime() + deltaMs);
-      if (newEnd.getTime() <= newStart.getTime()) {
-        newEnd = new Date(newStart.getTime() + 60000);
-      }
+    const candidate = this.dragCandidate(drag, x, y);
+    const resolution = this.resolveDrag?.(candidate);
+    if (resolution !== false) {
+      drag.snappedStart = resolution?.start ?? candidate.start;
+      drag.snappedEnd = resolution?.end ?? candidate.end;
+      drag.currentDimensionValue = resolution?.dimensionValue ?? candidate.dimensionValue;
+      drag.followers = resolution?.followers ?? [];
     }
 
-    // 스냅 (줌 레벨에 맞는 단위로)
-    const snapUnit = this.viewportManager.timeScale.getSnapUnit();
-    this.dragState.snappedStart = snapToUnit(newStart, snapUnit);
-    this.dragState.snappedEnd = snapToUnit(newEnd, snapUnit);
-
-    // Canvas 업데이트
-    if (this.canvasEl) {
-      // 드래그 중인 Task의 뷰포트 좌표 계산
-      const dragStartX = this.viewportManager.dateToX(this.dragState.snappedStart);
-      const dragEndX = this.viewportManager.dateToX(this.dragState.snappedEnd);
-      const dragWidth = dragEndX - dragStartX;
-
-      const cached = this.canvasEl.getTaskById(this.dragState.task.id);
-      const dragY = cached ? cached.absoluteY - this.viewportManager.scrollY : y;
-
-      this.canvasEl.setDragging(this.dragState.task.id, {
-        x: dragStartX,
-        y: dragY,
-        width: Math.max(20, dragWidth), // 최소 너비 보장
-        height: cached?.layoutedTask.height ?? this.taskHeight,
-      });
+    const box = this.movedBox(drag.task.id, drag.snappedStart, drag.snappedEnd, drag.currentDimensionValue, drag.originalDimensionValue);
+    const followers = new Map<string, TaskBox>();
+    for (const follower of drag.followers) {
+      const place = this.movedBox(follower.id, follower.start, follower.end, follower.dimensionValue);
+      if (place) followers.set(follower.id, place);
     }
+    this.canvasEl?.setDragging(
+      drag.task.id,
+      box,
+      drag.currentDimensionValue === drag.originalDimensionValue ? null : drag.currentDimensionValue,
+      followers,
+    );
 
     this.emit('timeline-drag', {
-      task: this.dragState.task,
-      mode: this.dragState.mode,
+      task: drag.task,
+      mode: drag.mode,
       x,
       y,
-      snappedStart: this.dragState.snappedStart,
-      snappedEnd: this.dragState.snappedEnd,
-      currentDimensionValue: this.dragState.currentDimensionValue,
+      snappedStart: drag.snappedStart,
+      snappedEnd: drag.snappedEnd,
+      currentDimensionValue: drag.currentDimensionValue,
+      followers: drag.followers,
     });
   }
+
+  /** 포인터가 가리키는 자리 — 스냅하고, 옮기는 중이면 받을 수 있는 줄을 따라간다. */
+  private dragCandidate(drag: DragState<T>, x: number, y: number): DragCandidate<T> {
+    const mode = drag.mode as DragCandidate<T>['mode'];
+    const deltaX = x - drag.startX;
+    const shifted = (date: Date, edge: 'start' | 'end') => this.viewportManager.xToDate(this.viewportManager.dateToX(date) + deltaX, edge);
+    const dimensionValue = mode === 'move' ? this.rowUnder(drag, y) : drag.originalDimensionValue;
+    const snap = (date: Date, edge: 'start' | 'end') => this.snapDragDate(date, { task: drag.task, mode, edge, dimensionValue });
+
+    let start = drag.originalStart;
+    let end = drag.originalEnd;
+    if (mode === 'move') {
+      // 옮기는 것은 길이를 바꾸지 않는다 — 시작만 붙이고 끝은 따라간다.
+      start = snap(shifted(start, 'start'), 'start');
+      end = new Date(start.getTime() + drag.originalEnd.getTime() - drag.originalStart.getTime());
+    } else if (mode === 'resize-start') {
+      start = snap(shifted(start, 'start'), 'start');
+      if (start >= end) start = drag.snappedStart;
+    } else {
+      end = snap(shifted(end, 'end'), 'end');
+      if (end <= start) end = drag.snappedEnd;
+    }
+    return { task: drag.task, mode, start, end, dimensionValue, originalDimensionValue: drag.originalDimensionValue };
+  }
+
+  /** 포인터 아래의 줄 — 앱이 그 줄을 받지 않거나 줄 밖이면 직전 줄에 머문다. */
+  private rowUnder(drag: DragState<T>, y: number): string {
+    if (!this.canDropInRow) return drag.originalDimensionValue;
+    const contentY = y + this.viewportManager.scrollY;
+    for (const [value, row] of this.contextPositions) {
+      if (contentY < row.y || contentY >= row.y + row.height) continue;
+      if (value === drag.originalDimensionValue || this.canDropInRow(drag.task, value)) return value;
+    }
+    return drag.currentDimensionValue;
+  }
+
+  private snapDragDate(date: Date, context: DragSnapContext<T>): Date {
+    if (this.snapDate) return this.snapDate(date, context);
+    if (this.snapMinutes > 0) {
+      // 자정부터 센다 — 시간대가 30분 · 45분 어긋난 곳에서도 눈금이 그 지역의 정각에 선다.
+      const midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+      const step = this.snapMinutes * 60_000;
+      return new Date(midnight + Math.round((date.getTime() - midnight) / step) * step);
+    }
+    return snapToUnit(date, this.viewportManager.timeScale.getSnapUnit());
+  }
+
+  /** 옮겨 갈 막대의 상자(뷰포트 좌표) — 제 줄에서는 제 높이 자리에, 다른 줄에서는 그 줄의 첫 자리에 선다. */
+  private movedBox(taskId: string, start: Date, end: Date, row?: string, home?: string): TaskBox | null {
+    const own = this.findLayouted(taskId, home);
+    if (!own) return null;
+    const target = row !== undefined && row !== own.row ? this.contextPositions.get(row) : undefined;
+    const x = this.viewportManager.dateToX(start);
+    const y = target ? target.y + this.rowPaddingTop * this.viewportManager.zoomY : own.y;
+    return {
+      x,
+      y: y - this.viewportManager.scrollY,
+      width: Math.max(20, this.viewportManager.dateToX(end) - x), // 최소 너비 보장
+      height: own.layouted.height,
+    };
+  }
+
+  /** 놓인 막대 — `row` 를 주면 그 줄의 것, 아니면 처음 만나는 줄의 것(작업은 여러 줄에 설 수 있다). `y` 는 내용 좌표다. */
+  private findLayouted(taskId: string, row?: string): { layouted: LayoutedTask<T>; row: string; y: number } | null {
+    for (const context of this.layoutResult?.contexts ?? []) {
+      if (row !== undefined && context.dimensionValue !== row) continue;
+      const layouted = context.tasks.find(({ task }) => task.id === taskId);
+      const position = this.contextPositions.get(context.dimensionValue);
+      if (layouted && position) return { layouted, row: context.dimensionValue, y: position.y + layouted.y };
+    }
+    return null;
+  }
+
+  private datePosition = (date: Date): number => this.viewportManager.dateToX(date);
+
+  /** 캔버스의 겹그리기 — 앱의 함수에 지금 좌표를 준다. 화면이 다시 그려질 때마다 불린다. */
+  private drawOverlay = (ctx: CanvasRenderingContext2D, width: number, height: number): void => {
+    const drag = this.dragState;
+    this.paintOverlay?.({
+      ctx,
+      width,
+      height,
+      dateToX: date => this.viewportManager.dateToX(date),
+      rowRect: value => {
+        const row = this.contextPositions.get(value);
+        return row ? { y: row.y - this.viewportManager.scrollY, height: row.height } : null;
+      },
+      taskRect: (id, row) => {
+        if (drag?.task.id === id && (row === undefined || row === drag.originalDimensionValue)) {
+          return this.movedBox(id, drag.snappedStart, drag.snappedEnd, drag.currentDimensionValue, drag.originalDimensionValue);
+        }
+        const follower = drag?.followers.find(f => f.id === id);
+        if (follower) return this.movedBox(id, follower.start, follower.end, follower.dimensionValue, row);
+        const own = this.findLayouted(id, row);
+        return own && {
+          x: own.layouted.x - this.viewportManager.scrollX,
+          y: own.y - this.viewportManager.scrollY,
+          width: own.layouted.width,
+          height: own.layouted.height,
+        };
+      },
+      drag: drag && {
+        taskId: drag.task.id,
+        start: drag.snappedStart,
+        end: drag.snappedEnd,
+        dimensionValue: drag.currentDimensionValue,
+        followers: drag.followers,
+      },
+      resolveColor: color => this.canvasEl.resolveColor(color),
+    });
+  };
 
   private endDrag(cancelled: boolean): void {
     if (!this.dragState) return;
 
     const { task, mode, snappedStart, snappedEnd, originalStart, originalEnd,
-            originalDimensionValue, currentDimensionValue } = this.dragState;
+            originalDimensionValue, currentDimensionValue, followers } = this.dragState;
 
-    if (this.canvasEl) {
-      this.canvasEl.setDragging(null, null);
-    }
+    this.dragState = null;
+    this.canvasEl?.setDragging(null, null);
 
-    if (!cancelled) {
-      if (mode === 'move') {
-        const notCancelled = this.emit('timeline-task-move', {
-          task,
-          originalStart,
-          originalEnd,
-          newStart: snappedStart,
-          newEnd: snappedEnd,
-          originalDimensionValue,
-          newDimensionValue: currentDimensionValue,
-        }, { cancelable: true });
+    const changed = snappedStart.getTime() !== originalStart.getTime() || snappedEnd.getTime() !== originalEnd.getTime() ||
+      currentDimensionValue !== originalDimensionValue || followers.length > 0;
 
-        if (notCancelled) {
-          // 이벤트가 취소되지 않았으면 DataSource 업데이트
-          this.dataSource?.update(task.id, {
-            start: snappedStart,
-            end: snappedEnd,
-          });
-        }
-      } else {
-        const notCancelled = this.emit('timeline-task-resize', {
-          task,
-          originalStart,
-          originalEnd,
-          newStart: snappedStart,
-          newEnd: snappedEnd,
-          edge: mode === 'resize-start' ? 'start' : 'end',
-        }, { cancelable: true });
+    // 누르기만 한 것은 옮긴 것이 아니다
+    if (!cancelled && changed) {
+      const times = { task, originalStart, originalEnd, newStart: snappedStart, newEnd: snappedEnd, followers };
+      const accepted = mode === 'move'
+        ? this.emit('timeline-task-move', { ...times, originalDimensionValue, newDimensionValue: currentDimensionValue }, { cancelable: true })
+        : this.emit('timeline-task-resize', { ...times, edge: mode === 'resize-start' ? 'start' : 'end' }, { cancelable: true });
 
-        if (notCancelled) {
-          this.dataSource?.update(task.id, {
-            start: snappedStart,
-            end: snappedEnd,
-          });
+      if (accepted) {
+        // 이벤트가 취소되지 않았으면 DataSource 업데이트
+        this.applyMove(task, snappedStart, snappedEnd, originalDimensionValue, currentDimensionValue);
+        for (const follower of followers) {
+          const own = this.findLayouted(follower.id);
+          if (own) this.applyMove(own.layouted.task, follower.start, follower.end, own.row, follower.dimensionValue ?? own.row);
         }
       }
     }
@@ -981,8 +1145,22 @@ export class DimensionTimeline<T = unknown> extends LitElement {
       mode,
       cancelled,
     });
+  }
 
-    this.dragState = null;
+  private applyMove(task: Task<T>, start: Date, end: Date, from: string, to: string): void {
+    void this.dataSource?.update(task.id, {
+      start,
+      end,
+      ...(from === to ? {} : { dimensions: this.movedDimensions(task, from, to) }),
+    });
+  }
+
+  /** 줄을 옮긴 작업의 값 — 값이 여럿이면 떠난 줄의 값만 바꾸고, «값 없음» 줄로 가면 값을 지운다. */
+  private movedDimensions(task: Task<T>, from: string, to: string): Task<T>['dimensions'] {
+    const { [this.activeDimension]: value, ...rest } = task.dimensions;
+    const kept = Array.isArray(value) ? value.filter(v => v !== from && v !== to) : [];
+    const next = to === NO_DIMENSION_VALUE ? kept : Array.isArray(value) ? value.flatMap(v => (v === from ? [to] : v === to ? [] : [v])) : to;
+    return next.length === 0 ? rest : { ...rest, [this.activeDimension]: next };
   }
 
   // =========================================================================
@@ -1075,19 +1253,6 @@ export class DimensionTimeline<T = unknown> extends LitElement {
   // =========================================================================
   // Private Helpers
   // =========================================================================
-
-  private getMsPerUnit(unit: TimeScaleUnit): number {
-    switch (unit) {
-      case '10min': return 10 * 60 * 1000;
-      case '30min': return 30 * 60 * 1000;
-      case 'hour': return 60 * 60 * 1000;
-      case '6hour': return 6 * 60 * 60 * 1000;
-      case '12hour': return 12 * 60 * 60 * 1000;
-      case 'day': return 24 * 60 * 60 * 1000;
-      case 'week': return 7 * 24 * 60 * 60 * 1000;
-      case 'month': return 30 * 24 * 60 * 60 * 1000;
-    }
-  }
 
   /**
    * Context 색상 정보를 Map으로 변환 (DimensionSelector용)

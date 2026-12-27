@@ -40,6 +40,10 @@ export interface RenderOptions {
   draggingTaskId?: string | null;
   /** 드래그 중인 Task의 임시 위치와 크기 */
   draggingPosition?: { x: number; y: number; width: number; height: number } | null;
+  /** 끄는 작업을 따라가는 작업들의 임시 위치와 크기 (Task ID → 뷰포트 좌표) */
+  followers?: ReadonlyMap<string, { x: number; y: number; width: number; height: number }>;
+  /** 모든 것 위에 겹쳐 그리는 함수 */
+  overlay?: ((ctx: CanvasRenderingContext2D, width: number, height: number) => void) | null;
   /** 템플릿 이름 */
   templateName?: string;
   /** 그리드 라인 표시 */
@@ -192,7 +196,7 @@ export class TaskRenderer {
         if (taskY + layoutedTask.height < 0 || taskY > this.height) continue;
 
         // 드래그 중인 Task는 나중에 렌더링
-        if (layoutedTask.task.id === options.draggingTaskId) continue;
+        if (layoutedTask.task.id === options.draggingTaskId || options.followers?.has(layoutedTask.task.id)) continue;
 
         const state = {
           selected: layoutedTask.task.id === options.selectedTaskId,
@@ -219,9 +223,21 @@ export class TaskRenderer {
       this.renderNowMarker(nowX);
     }
 
-    // 드래그 중인 Task (최상위에 렌더링)
+    // 따라가는 Task 와 드래그 중인 Task (최상위에 렌더링 — 잡은 것이 맨 위)
+    for (const [id, position] of options.followers ?? []) {
+      this.renderMovedTask(contexts, id, position, false, renderContext, scrollX);
+    }
     if (options.draggingTaskId && options.draggingPosition) {
-      this.renderDraggingTask(contexts, options, renderContext, scrollX);
+      this.renderMovedTask(contexts, options.draggingTaskId, options.draggingPosition, true, renderContext, scrollX);
+    }
+
+    if (options.overlay) {
+      this.ctx.save();
+      try {
+        options.overlay(this.ctx, this.width, this.height);
+      } finally {
+        this.ctx.restore();
+      }
     }
   }
 
@@ -476,9 +492,12 @@ export class TaskRenderer {
     this.ctx.restore();
   }
 
-  private renderDraggingTask(
+  /** 끌려 옮겨지는 막대 — 잡은 작업(`grabbed`)과 그것을 따라가는 작업 */
+  private renderMovedTask(
     contexts: ContextLayoutResult[],
-    options: RenderOptions,
+    taskId: string,
+    position: { x: number; y: number; width: number; height: number },
+    grabbed: boolean,
     renderContext: RenderContext,
     scrollX: number,
   ): void {
@@ -486,22 +505,19 @@ export class TaskRenderer {
     let draggingTask: LayoutedTask | null = null;
 
     for (const context of contexts) {
-      const found = context.tasks.find(t => t.task.id === options.draggingTaskId);
+      const found = context.tasks.find(t => t.task.id === taskId);
       if (found) {
         draggingTask = found;
         break;
       }
     }
 
-    if (!draggingTask || !options.draggingPosition) return;
+    if (!draggingTask) return;
 
     // 드래그 중인 Task의 현재 위치와 크기 사용
     const viewportTask: LayoutedTask = {
       ...draggingTask,
-      x: options.draggingPosition.x,
-      y: options.draggingPosition.y,
-      width: options.draggingPosition.width ?? draggingTask.width,
-      height: options.draggingPosition.height ?? draggingTask.height,
+      ...position,
       // 기준 구간은 제자리에 둔다 — 시간 위치는 끌어도 바뀌지 않는다
       baseline: draggingTask.baseline && { ...draggingTask.baseline, x: draggingTask.baseline.x - scrollX },
     };
@@ -511,7 +527,7 @@ export class TaskRenderer {
     this.ctx.globalAlpha = 0.7;
 
     this.template.render(viewportTask, renderContext, {
-      selected: true,
+      selected: grabbed,
       hovered: false,
       dragging: true,
     });

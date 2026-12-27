@@ -65,7 +65,7 @@ describe('no element writes an inline style attribute', () => {
       activeDimension: 'project',
     });
     expect(violations).toEqual([]);
-    const labels = [...root.querySelector('d-time-axis')!.shadowRoot!.querySelectorAll('.time-label')].map((l) => l.getBoundingClientRect().left);
+    const labels = [...root.querySelector('d-time-axis')!.shadowRoot!.querySelectorAll('.secondary-labels .time-label')].map((l) => l.getBoundingClientRect().left); // one row: a week and its first day share an edge
     expect(new Set(labels).size).toBe(labels.length);
     expect(labels.length).toBeGreaterThan(1);
     const rows = [...root.querySelector('d-dimension-selector')!.shadowRoot!.querySelectorAll('.dimension-value-item')].map((l) => l.getBoundingClientRect().top);

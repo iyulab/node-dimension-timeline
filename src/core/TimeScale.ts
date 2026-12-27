@@ -4,6 +4,7 @@
  */
 
 import type { TimeRange, TimeScaleUnit, TimeScaleConfig } from '../types/index.js';
+import { FoldedTime } from './FoldedTime.js';
 import { unitToMs, floorToUnit, addUnit } from '../utilities/DateUtils.js';
 
 /**
@@ -33,6 +34,7 @@ const SCALE_ORDER: TimeScaleUnit[] = ['10min', '30min', 'hour', '6hour', '12hour
 export class TimeScale {
   private _config: TimeScaleConfig;
   private _origin: Date; // 기준 시간 (x=0)
+  private _folded: FoldedTime = new FoldedTime();
 
   constructor(
     unit: TimeScaleUnit = 'day',
@@ -73,6 +75,16 @@ export class TimeScale {
     return { ...this._config };
   }
 
+  /** 접은 구간 — 축에서 자리를 갖지 않는다 */
+  get folded(): FoldedTime {
+    return this._folded;
+  }
+
+  /** 축에서 접을 구간들(밤 · 휴일) — 겹치거나 차례가 섞여도 된다. 빈 배열이면 모두 편다 */
+  setFoldedTimes(ranges: readonly TimeRange[]): void {
+    this._folded = new FoldedTime(ranges);
+  }
+
   // =========================================================================
   // 시간 → 픽셀 변환
   // =========================================================================
@@ -81,7 +93,7 @@ export class TimeScale {
    * 날짜를 X 좌표(픽셀)로 변환
    */
   dateToX(date: Date): number {
-    const ms = date.getTime() - this._origin.getTime();
+    const ms = this._folded.toShown(date.getTime()) - this._folded.toShown(this._origin.getTime());
     const unitMs = unitToMs(this._config.unit);
     return (ms / unitMs) * this._config.pixelsPerUnit;
   }
@@ -101,11 +113,12 @@ export class TimeScale {
 
   /**
    * X 좌표(픽셀)를 날짜로 변환
+   * @param edge 접은 구간의 이음매가 뜻하는 것 — 시작을 물으면 구간이 끝난 시각(아침), 끝을 물으면 시작된 시각(저녁)
    */
-  xToDate(x: number): Date {
+  xToDate(x: number, edge: 'start' | 'end' = 'start'): Date {
     const unitMs = unitToMs(this._config.unit);
     const ms = (x / this._config.pixelsPerUnit) * unitMs;
-    return new Date(this._origin.getTime() + ms);
+    return new Date(this._folded.toTime(this._folded.toShown(this._origin.getTime()) + ms, edge));
   }
 
   /**
@@ -140,8 +153,7 @@ export class TimeScale {
       const focusDate = this.xToDate(focusX);
       this._config.pixelsPerUnit = clamped;
       const newFocusX = this.dateToX(focusDate);
-      const offsetMs = ((focusX - newFocusX) / clamped) * unitToMs(this._config.unit);
-      this._origin = new Date(this._origin.getTime() - offsetMs);
+      this._origin = this.xToDate(newFocusX - focusX);
     } else {
       this._config.pixelsPerUnit = clamped;
     }
@@ -238,16 +250,15 @@ export class TimeScale {
    * 기준점 이동 (팬)
    */
   pan(deltaX: number): void {
-    const deltMs = (deltaX / this._config.pixelsPerUnit) * unitToMs(this._config.unit);
-    this._origin = new Date(this._origin.getTime() - deltMs);
+    this._origin = this.xToDate(-deltaX);
   }
 
   /**
    * 특정 날짜로 스크롤
    */
   scrollToDate(date: Date, offsetX: number = 0): void {
-    const targetOrigin = new Date(date.getTime() - (offsetX / this._config.pixelsPerUnit) * unitToMs(this._config.unit));
-    this._origin = targetOrigin;
+    this._origin = date;
+    this._origin = this.xToDate(-offsetX);
   }
 
   // =========================================================================
@@ -305,7 +316,15 @@ export class TimeScale {
       }
     }
 
-    return lines.sort((a, b) => a.x - b.x);
+    lines.sort((a, b) => a.x - b.x);
+    if (this._folded.empty) return lines;
+
+    // 접은 구간 안의 선은 이음매로 모인다 — 이음매에는 굵은 선 하나만 둔다(시간이 건너뛴 자리임을 보이게).
+    const shown = lines.filter(line => !this._folded.hides(line.date.getTime()));
+    const seams = this._folded.within(range.start.getTime(), range.end.getTime())
+      .map(({ end }) => ({ x: this.dateToX(new Date(end)), date: new Date(end), major: true }));
+    const atSeam = new Set(seams.map(seam => seam.date.getTime()));
+    return [...shown.filter(line => !atSeam.has(line.date.getTime())), ...seams].sort((a, b) => a.x - b.x);
   }
 
   /**
@@ -321,6 +340,7 @@ export class TimeScale {
    */
   clone(): TimeScale {
     const clone = new TimeScale(this._config.unit, this._origin, this._config.pixelsPerUnit);
+    clone._folded = this._folded;
     return clone;
   }
 

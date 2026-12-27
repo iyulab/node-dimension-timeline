@@ -76,3 +76,40 @@ describe('ViewportManager — zoom keeps the point under the cursor', () => {
     expect(Math.abs(after - before)).toBeLessThan(60_000);
   });
 });
+
+describe('folded times', () => {
+  const night = (d: number) => ({ start: local(2026, 10, d, 18), end: local(2026, 10, d + 1, 9) });
+  const scale = () => {
+    const s = new TimeScale('hour', local(2026, 10, 5, 9), 10);
+    // out of order, overlapping and empty ranges are all fine
+    s.setFoldedTimes([night(6), night(5), { start: local(2026, 10, 5, 17), end: local(2026, 10, 5, 20) }, { start: local(2026, 10, 7), end: local(2026, 10, 6) }]);
+    return s;
+  };
+
+  test('a folded time has no width, and everything inside it is one point', () => {
+    const s = scale();
+    expect([[5, 16], [5, 17], [5, 23], [6, 9], [6, 10], [7, 9], [7, 11]].map(([d, h]) => s.dateToX(local(2026, 10, d, h))))
+      .toEqual([70, 80, 80, 80, 90, 170, 190]);
+  });
+
+  test('a place goes back to its time; the seam is a morning or an evening', () => {
+    const s = scale();
+    for (const [d, h] of [[4, 20], [5, 9], [5, 16], [6, 9], [6, 12], [7, 9], [9, 3]]) {
+      expect(s.xToDate(s.dateToX(local(2026, 10, d, h)))).toEqual(local(2026, 10, d, h));
+    }
+    expect([s.xToDate(80), s.xToDate(80, 'end')]).toEqual([local(2026, 10, 6, 9), local(2026, 10, 5, 17)]);
+  });
+
+  test('zooming keeps the time under the pointer', () => {
+    const s = scale();
+    const x = s.dateToX(local(2026, 10, 7, 10));
+    s.setZoom(1, x);
+    expect(s.pixelsPerUnit).toBe(80);
+    expect(s.dateToX(local(2026, 10, 7, 10))).toBeCloseTo(x, 6);
+  });
+
+  test('the grid has one line at a seam and none inside', () => {
+    const lines = scale().generateGridLines({ start: local(2026, 10, 5, 15), end: local(2026, 10, 6, 11) }, false);
+    expect(lines.map((l) => [l.x, l.date.getHours()])).toEqual([[60, 15], [70, 16], [80, 9], [90, 10], [100, 11]]);
+  });
+});

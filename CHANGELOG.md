@@ -4,6 +4,20 @@
 
 ### Added
 
+- **Rows follow the order of `dimensions[].values`.** A value that is not listed comes after them by name, and tasks without a value stay
+  last unless `values` lists them (`(none)`). A dimension without `values` keeps the order by name. **Changes the order** where an app gave
+  `values` for the names only — give them in the order the rows should have.
+- **`rowPaddingTop` and `rowPaddingBottom`** set the room above and below the bars of a row (0 and 32px, as before).
+- **`showEmptyRows`** (`show-empty-rows`) gives every value of `dimensions[].values` a row, also without tasks — an idle machine is where a
+  plan drops the next job.
+- **`renderRowLabel`** draws a row's name with the app's own template or element. The list draws only the rows on screen, so
+  hundreds of rows scroll smoothly; the parts `row`, `row-label` and `row-count` can be styled from outside.
+- **A drag the app takes part in.** `snapMinutes` or `snapDate` decide where a time belongs; `canDropInRow` lets a task move to another
+  row; `resolveDrag` corrects or refuses the place under the pointer and names the tasks that move along. Those are drawn where they are
+  going, listed as `followers` in the events, and saved together.
+- **`foldedTimes`** leaves stretches out of the axis — nights, days off. Ticks, grid, bars and drags go from one evening to the next morning,
+  with a line at the seam. `TimeScale.setFoldedTimes()` does the same for code that uses the scale alone.
+- **`paintOverlay`** paints over the bars, with the places of times, rows and tasks — a line between two bars, a hint during a drag.
 - **`<d-time-lanes>` can be chosen from, not only read.**
   - **An editable band** (`LaneBand.editable`, spanning every lane) gets two handles on the axis, each a slider: drag it,
     or move it with the arrow keys (one `axis.snap` step), Home and End. It stops at `minSpan` and `maxSpan` and at the
@@ -27,6 +41,13 @@
 
 ### Fixed
 
+- **Moving a task keeps its length.** Both ends were snapped on their own, so a task that did not start and end on a step
+  became longer or shorter when it was moved.
+- **A press without a move is not a move.** It raised `timeline-task-move` with the times the task already had, and wrote them.
+- **The list of rows follows a change of the data.** After a task was changed, added or removed in the data source, the names on the left
+  stayed those of the first load.
+- **`maxEditScale` with a word that is no scale turned dragging off without a word.** It warns and reads as `hour`; the type lists the scales.
+- **`timeline-canvas-dblclick` says which row was double-clicked** when no bar is there; `dimensionValue` was always `null`.
 - **Marker labels and band words in a tone can be read.** `success`, `warning` and `danger` wrote their words in the colour of
   the fill — amber on white was about 2:1. They take the text step of the same tone now (4.5:1 or more, light and dark); lines,
   pins and hatching keep the fill colour.

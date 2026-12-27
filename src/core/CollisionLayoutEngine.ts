@@ -45,6 +45,10 @@ export interface LayoutOptions {
   minTaskWidth: number;
   /** Task 간 수평 간격 (충돌 감지용) */
   horizontalPadding: number;
+  /** 행 묶음의 위 여백 — 첫 줄 막대 위 */
+  rowPaddingTop: number;
+  /** 행 묶음의 아래 여백 — 마지막 줄 막대 아래 */
+  rowPaddingBottom: number;
 }
 
 const DEFAULT_LAYOUT_OPTIONS: LayoutOptions = {
@@ -52,6 +56,8 @@ const DEFAULT_LAYOUT_OPTIONS: LayoutOptions = {
   taskGap: 4,
   minTaskWidth: 20,
   horizontalPadding: 2,
+  rowPaddingTop: 0,
+  rowPaddingBottom: 0,
 };
 
 /**
@@ -97,6 +103,8 @@ export class CollisionLayoutEngine {
    * Task 목록을 레이아웃
    * @param zoomY Y축 줌 레벨 (기본 1.0)
    * @param locale 행 묶음(차원 값)의 글자 순서를 정하는 로캘 — 없으면 영어. 브라우저 언어가 아니다
+   * @param order 앞에 설 행 묶음의 키 — 이 차례대로 서고, 없는 값은 글자 순서로 그 뒤에 선다
+   * @param emptyRows `order` 의 값은 작업이 없어도 줄을 갖는다
    */
   layout<T = unknown>(
     tasks: Task<T>[],
@@ -105,15 +113,19 @@ export class CollisionLayoutEngine {
     visibleRange?: TimeRange,
     zoomY: number = 1.0,
     locale?: string,
+    order?: readonly string[],
+    emptyRows: boolean = false,
   ): LayoutResult<T> {
     const startTime = performance.now();
 
     // 줌이 적용된 높이/간격
     const scaledTaskHeight = this.options.taskHeight * zoomY;
     const scaledTaskGap = this.options.taskGap * zoomY;
+    const paddingTop = this.options.rowPaddingTop * zoomY;
+    const paddingBottom = this.options.rowPaddingBottom * zoomY;
 
     // Dimension 값별로 그룹화
-    const grouped = this.groupByDimension(tasks, dimensionKey, locale);
+    const grouped = this.groupByDimension(tasks, dimensionKey, locale, order, emptyRows);
 
     // 각 그룹별로 레이아웃 계산
     const contexts: ContextLayoutResult<T>[] = [];
@@ -145,7 +157,7 @@ export class CollisionLayoutEngine {
         layoutedTasks.push({
           task,
           x,
-          y: row * (scaledTaskHeight + scaledTaskGap),
+          y: paddingTop + row * (scaledTaskHeight + scaledTaskGap),
           width: Math.max(this.options.minTaskWidth, width),
           height: scaledTaskHeight,
           row,
@@ -153,7 +165,7 @@ export class CollisionLayoutEngine {
         });
       }
 
-      const height = rowCount * (scaledTaskHeight + scaledTaskGap) - scaledTaskGap;
+      const height = paddingTop + rowCount * (scaledTaskHeight + scaledTaskGap) - scaledTaskGap + paddingBottom;
 
       contexts.push({
         dimensionValue,
@@ -220,9 +232,12 @@ export class CollisionLayoutEngine {
     tasks: Task<T>[],
     dimensionKey: string,
     locale?: string,
+    order: readonly string[] = [],
+    emptyRows: boolean = false,
   ): Map<string, Task<T>[]> {
     const collator = textCollator(locale);
-    const grouped = new Map<string, Task<T>[]>();
+    const place = new Map(order.map((key, index) => [key, index]));
+    const grouped = new Map<string, Task<T>[]>(emptyRows ? order.map((key) => [key, []]) : []);
 
     for (const task of tasks) {
       const value = task.dimensions[dimensionKey];
@@ -237,8 +252,11 @@ export class CollisionLayoutEngine {
       }
     }
 
-    // 값 기준 정렬 (_unassigned_ · 값 없음 묶음은 맨 뒤)
+    // 정해 준 차례가 먼저, 그 밖의 값은 글자 순서로 뒤에 (_unassigned_ · 값 없음 묶음은 맨 뒤)
     return new Map([...grouped.entries()].sort((a, b) => {
+      const aP = place.get(a[0]) ?? Infinity;
+      const bP = place.get(b[0]) ?? Infinity;
+      if (aP !== bP) return aP - bP;
       const isSpecial = (k: string) => !k || k.startsWith('_unassigned') || k === NO_DIMENSION_VALUE;
       const aS = isSpecial(a[0]) ? 1 : 0;
       const bS = isSpecial(b[0]) ? 1 : 0;

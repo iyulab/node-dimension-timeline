@@ -56,6 +56,10 @@ export class TimeAxis extends LitElement {
   @property({ type: Number, attribute: 'pixels-per-unit' })
   pixelsPerUnit: number = 120;
 
+  /** 시각의 가로 자리 — 부모가 척도를 넘긴다(접은 구간을 안다). 없으면 `visibleRange` 와 `pixelsPerUnit` 로 센다 */
+  @property({ attribute: false })
+  datePosition: ((date: Date) => number) | null = null;
+
   /** 스크롤 X 오프셋 */
   @property({ type: Number, attribute: 'scroll-x' })
   scrollX: number = 0;
@@ -196,7 +200,8 @@ export class TimeAxis extends LitElement {
       const x = this.dateToX(current);
       const width = this.dateToX(next) - x;
 
-      if (x + width > 0 && x < this.clientWidth + 100) {
+      // 통째로 접힌 칸은 자리가 없다
+      if (width >= 1 && x + width > 0 && x < this.clientWidth + 100) {
         labels.push({
           date: current,
           x,
@@ -239,6 +244,7 @@ export class TimeAxis extends LitElement {
   }
 
   private dateToX(date: Date): number {
+    if (this.datePosition) return this.datePosition(date);
     if (!this.visibleRange) return 0;
 
     const msPerUnit = this.getMsPerUnit(this.scale);

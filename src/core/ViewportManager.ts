@@ -176,8 +176,15 @@ export class ViewportManager {
   /**
    * X 좌표를 날짜로 변환
    */
-  xToDate(x: number): Date {
-    return this.scale.xToDate(x + this._scrollX);
+  xToDate(x: number, edge: 'start' | 'end' = 'start'): Date {
+    return this.scale.xToDate(x + this._scrollX, edge);
+  }
+
+  /** 축에서 접을 구간들 — 보던 가운데 시각은 제자리에 남는다 */
+  setFoldedTimes(ranges: readonly TimeRange[]): void {
+    const centerDate = this.xToDate(this._width / 2);
+    this.scale.setFoldedTimes(ranges);
+    this.scrollToDate(centerDate, 'center');
   }
 
   /**
