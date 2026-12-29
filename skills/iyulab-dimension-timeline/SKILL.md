@@ -125,9 +125,9 @@ objects, so subscribers are notified.
 | `hideDimensionDropdown` (`hide-dimension-dropdown`) | `boolean` | `false` | Hide the built-in dimension picker when the app has its own |
 | `realtimeInterval` (`realtime-interval`) | `number` | `60000` | Now-marker refresh in ms |
 
-Methods: `selectTask(id)`, `scrollToDate(date, position?)`, `scrollToTask(id)`, `scrollToDimensionValue(value)`,
+Methods: `selectTask(id)`, `scrollToDate(date, position?)`, `scrollToTask(id, position?)`, `scrollToDimensionValue(value)`,
 `setScale(scale)`, `setActiveDimension(key)`, `refresh()`, `refreshTheme()`. `selectTask(id)` sets the selection without raising
-`timeline-task-select`, and `scrollToTask(id)` only scrolls — the event is for the user's own selection.
+`timeline-task-select`, and `scrollToTask(id)` only scrolls (to the task's start and, when it is out of view, to its row; `'nearest'` moves only when the start is out of view) — the event is for the user's own selection.
 
 ## Events
 

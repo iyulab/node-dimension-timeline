@@ -1210,12 +1210,25 @@ export class DimensionTimeline<T = unknown> extends LitElement {
     this.requestUpdate();
   }
 
-  /** Task로 스크롤 — 보이게 옮길 뿐 선택은 바꾸지 않는다(고르려면 `selectTask`) */
-  scrollToTask(taskId: string): void {
+  /**
+   * Task로 스크롤 — 시작 시각을 `position` 자리로, 줄은 보이지 않을 때만 옮긴다. `'nearest'` 는 시작 시각도 보이지 않을 때만(가운데로) 옮긴다.
+   * 선택은 바꾸지 않는다(고르려면 `selectTask`).
+   */
+  scrollToTask(taskId: string, position: 'start' | 'center' | 'end' | 'nearest' = 'center'): void {
     const task = this.tasks.find(t => t.id === taskId);
-    if (task) {
-      this.scrollToDate(task.start, 'center');
+    if (!task) return;
+    const own = this.findLayouted(taskId);
+    if (own) {
+      const { scrollX, scrollY, height } = this.viewportManager;
+      const bottom = own.y + own.layouted.height;
+      const y = own.y < scrollY ? own.y : bottom > scrollY + height ? Math.min(own.y, bottom - height) : scrollY;
+      this.viewportManager.setScroll(scrollX, y);
     }
+    if (position === 'nearest') {
+      const x = this.viewportManager.dateToX(task.start);
+      if (x >= 0 && x < this.viewportManager.width) return;
+    }
+    this.scrollToDate(task.start, position === 'nearest' ? 'center' : position);
   }
 
   /** Dimension 값 위치로 스크롤 */

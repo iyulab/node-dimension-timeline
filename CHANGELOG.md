@@ -2,10 +2,17 @@
 
 ## [Unreleased]
 
+### Added
+
+- **`scrollToTask(id, position)`** takes `'start'`, `'center'` (as before), `'end'` or `'nearest'`. `'nearest'` leaves the view alone when the
+  task's start is already in it — for a list beside the timeline that picks the task to look at.
+
 ### Fixed
 
 - **A muted tick of `<d-time-lanes>` can be read.** It was drawn at 60% opacity, a contrast of 2.5:1; it now keeps the colour of the other
   ticks and is set apart by its regular weight.
+- **`scrollToTask(id)` brings the task's row into view as well.** It only moved the time axis, so a task in a row below the fold stayed
+  out of sight. A row that is already in view stays where it is.
 
 ## [0.11.0] - 2026-12-30
 

@@ -16,7 +16,7 @@ type Timeline = HTMLElement & {
   scale: string;
   locale: string;
   selectTask(id: string | null): void;
-  scrollToTask(id: string): void;
+  scrollToTask(id: string, position?: 'start' | 'center' | 'end' | 'nearest'): void;
   selectedTaskId: string | null;
 };
 
@@ -290,4 +290,50 @@ describe('확대/축소 단추 — 막대가 새 배율로 다시 놓인다', ()
       expect(after.bar.width, '막대 폭').toBeCloseTo(after.axis.width, 3);
     });
   }
+});
+
+describe('scrollToTask brings the task into view', () => {
+  type Overlay = { taskRect(id: string): { x: number; y: number; height: number } | null; width: number; height: number };
+  const rows = Array.from({ length: 20 }, (_, i) => ({ id: `t${i}`, dims: { worker: `W${String(i).padStart(2, '0')}` } }));
+  const place = async (el: Timeline, id: string) => {
+    let seen: { x: number; y: number; bottom: number; width: number; height: number } | null = null;
+    (el as unknown as { paintOverlay: (o: Overlay) => void }).paintOverlay = o => {
+      const r = o.taskRect(id);
+      seen = r && { x: r.x, y: r.y, bottom: r.y + r.height, width: o.width, height: o.height };
+    };
+    await frame();
+    await frame();
+    return seen as unknown as { x: number; y: number; bottom: number; width: number; height: number };
+  };
+
+  it('scrolls down to a row below the fold, back up to the first, and leaves a row in view alone', async () => {
+    const el = await mount({ tasks: rows });
+    expect((await place(el, 't19')).y).toBeGreaterThan(300);
+
+    el.scrollToTask('t19');
+    const last = await place(el, 't19');
+    expect(last.y).toBeGreaterThanOrEqual(0);
+    expect(last.bottom).toBeLessThanOrEqual(last.height);
+
+    el.scrollToTask('t18');
+    expect((await place(el, 't19')).y).toBe(last.y);
+
+    el.scrollToTask('t0');
+    expect((await place(el, 't0')).y).toBeGreaterThanOrEqual(0);
+  });
+
+  it("'nearest' moves only when the start is out of view", async () => {
+    const el = await mount({ tasks: rows, width: 700, scale: 'hour' });
+    el.scrollToTask('t0', 'start');
+    const first = await place(el, 't0');
+    expect(first.x).toBeCloseTo(0, 0);
+
+    el.scrollToTask('t1', 'nearest');
+    expect((await place(el, 't0')).x).toBeCloseTo(first.x, 0);
+
+    el.scrollToTask('t19', 'nearest');
+    const last = await place(el, 't19');
+    expect(last.x).toBeGreaterThan(0);
+    expect(last.x).toBeLessThan(last.width);
+  });
 });
