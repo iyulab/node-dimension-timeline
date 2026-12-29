@@ -137,6 +137,14 @@ describe('왼쪽 줄 = 캔버스 맥락', () => {
     { key: 'A', label: 'Alice' },
   ];
 
+  it('🔴데이터를 통째로 바꾸면 줄 이름과 수도 따라온다', async () => {
+    const el = await mount({ tasks: [{ id: 't1', dims: { worker: 'X' } }, { id: 't2', dims: { worker: 'X' } }] });
+    expect(rowLabels(el).map((r) => [r.label, r.count])).toEqual([['X', '2']]);
+    const source = el.dataSource as ArrayDataSource<unknown>;
+    await source.setAll(source.getAll().map((t, i) => ({ ...t, dimensions: { worker: i === 0 ? 'A' : 'B' } })));
+    await vi.waitFor(() => expect(rowLabels(el).map((r) => [r.label, r.count])).toEqual([['A', '1'], ['B', '1']]));
+  });
+
   it('🔴작업이 없는 정의 값은 줄을 만들지 않는다 — 줄 이름이 겹치지 않는다', async () => {
     const el = await mount({
       values,

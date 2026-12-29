@@ -17,6 +17,8 @@ export default defineConfig({
         },
       },
       {
+        // 시험 도중에 새로 찾은 의존을 최적화하면 페이지가 다시 떠 그 파일이 서지 못한다 — 빈 캐시에서도 먼저 묶는다.
+        optimizeDeps: { include: ['lit', 'lit/decorators.js', 'lit/directives/repeat.js'] },
         test: {
           name: 'browser',
           // 직렬 — 파일마다 브라우저 페이지가 함께 뜨면 여유 메모리가 바닥나 시험이 비결정적으로 죽는다.
