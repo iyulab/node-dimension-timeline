@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **A muted tick of `<d-time-lanes>` can be read.** It was drawn at 60% opacity, a contrast of 2.5:1; it now keeps the colour of the other
+  ticks and is set apart by its regular weight.
+
 ## [0.11.0] - 2026-12-30
 
 ### Added

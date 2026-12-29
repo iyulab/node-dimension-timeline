@@ -64,4 +64,17 @@ describe('d-time-lanes — a tone in words', () => {
     const flag = getComputedStyle(el.shadowRoot!.querySelector('.mark-label[data-flag]')!);
     expect(ratio(flag.color, flag.backgroundColor)).toBeGreaterThanOrEqual(4.5);
   });
+
+  it.each(['none', 'light', 'dark'] as const)('a muted tick reads on the page too (%s sheet)', async (theme) => {
+    const el = await mount(theme);
+    el.axis = { start: 0, end: 40, ticks: [{ at: 0, end: 10, label: '24', muted: true }, { at: 10, end: 20, label: '25', muted: true, current: true }] };
+    await el.updateComplete;
+    const page = getComputedStyle(Object.assign(document.body.appendChild(document.createElement('i')), { style: 'background: var(--u-bg-color, #FFFFFF)' })).backgroundColor;
+    const ticks = [...el.shadowRoot!.querySelectorAll<HTMLElement>('.tick[data-muted]')];
+    expect(ticks).toHaveLength(2);
+    for (const tick of ticks) {
+      expect(getComputedStyle(tick).opacity).toBe('1');
+      expect(ratio(getComputedStyle(tick).color, page)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });

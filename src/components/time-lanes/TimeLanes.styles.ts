@@ -130,8 +130,13 @@ export const styles = css`
     color: var(--_ink);
     font-weight: 700;
   }
+  /* Lighter by weight, not by opacity: a small label at 60% falls to 2.5:1 on its ground. */
   .tick[data-muted] {
-    opacity: 0.6;
+    color: var(--_weak);
+    font-weight: 400;
+  }
+  .tick[data-muted][data-current] {
+    font-weight: 700;
   }
 
   /* ── lanes ───────────────────────────────────────────────────────────── */
