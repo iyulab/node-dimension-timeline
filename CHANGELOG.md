@@ -4,11 +4,17 @@
 
 ### Added
 
+- **Two lines in a bar of `<d-time-lanes>`** — `label-lines="2"` sets the caption under the label. The bar shows its label when the label alone
+  fits, and cuts the caption. On work under way the words stand after the part that is done, and the rest is a flat, lighter paint.
+- **`LaneBand.kind: 'idle'`** — a stretch where nothing is planned, drawn as a block in the row of the bars with its label and tone.
+- **`LaneSegment.flagged: 'warning'`** — an outline in the warning tone for the one to look at, such as the work another lane waits for.
+- **`LaneMarker.behind`** — a line that runs behind the bars and leaves their words whole.
 - **`scrollToTask(id, position)`** takes `'start'`, `'center'` (as before), `'end'` or `'nearest'`. `'nearest'` leaves the view alone when the
   task's start is already in it — for a list beside the timeline that picks the task to look at.
 
 ### Fixed
 
+- **The flag of a marker is no taller than its row**; a scrolling parent cut two pixels off its top.
 - **A muted tick of `<d-time-lanes>` can be read.** It was drawn at 60% opacity, a contrast of 2.5:1; it now keeps the colour of the other
   ticks and is set apart by its regular weight.
 - **`scrollToTask(id)` brings the task's row into view as well.** It only moved the time axis, so a task in a row below the fold stayed

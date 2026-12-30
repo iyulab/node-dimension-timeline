@@ -121,6 +121,12 @@ export class TimeLanes extends LitElement {
    */
   @property({ type: String, attribute: 'label-overflow' }) labelOverflow: 'hide' | 'below' = 'hide';
 
+  /**
+   * Lines of text in a bar (`label-placement="inside"`). `1` (default): the caption follows the label. `2`: it stands
+   * under the label — for bars tall enough — and the label fits when it alone does; the caption is cut to the bar.
+   */
+  @property({ type: Number, attribute: 'label-lines' }) labelLines: 1 | 2 = 1;
+
   /** Where the tick labels sit. */
   @property({ type: String, attribute: 'axis-edge' }) axisEdge: 'top' | 'bottom' = 'top';
 
@@ -259,10 +265,15 @@ export class TimeLanes extends LitElement {
       }
       const long = seg.querySelector<HTMLElement>('.long');
       if (!long) return 'long';
-      const room = seg.clientWidth;
-      if (long.scrollWidth + 16 <= room) return 'long';
+      // Early on, the words stand after the part that is done, clear of the now line.
+      const done = seg.hasAttribute('data-early') ? parseFloat(getComputedStyle(seg).getPropertyValue('--_p')) / 100 : 0;
+      const room = seg.clientWidth * (1 - done);
+      // On two lines only the label has to fit: the caption under it is cut to the bar.
+      const two = long.querySelector<HTMLElement>('.name-line');
+      if ((two ? two.offsetWidth : long.scrollWidth) + 16 <= room) return 'long';
       const short = seg.querySelector<HTMLElement>('.short');
-      return short && short.offsetWidth + 4 <= room ? 'short' : 'none';
+      const shortWords = short?.querySelector<HTMLElement>('.name-line') ?? short;
+      return shortWords && shortWords.offsetWidth + 4 <= room ? 'short' : 'none';
     });
     if (!around && this.labelOverflow === 'below') {
       // Under the bar a label may run past its segment, but not into the one written before it in the same track.
@@ -524,6 +535,10 @@ export class TimeLanes extends LitElement {
       overrun !== undefined && `--_o: ${pct(share(overrun))}`,
     ].filter(Boolean).join('; ');
     const around = this.labelPlacement === 'around' && stackShare === undefined;
+    const two = Number(this.labelLines) === 2;
+    const words = (label: string) => two
+      ? html`<span class="name-line">${label}</span>${s.caption ? html` <small>${s.caption}</small>` : nothing}`
+      : html`${label}`;
     const text = s.slim || s.value !== undefined || stackShare !== undefined
       ? nothing
       : around
@@ -531,8 +546,8 @@ export class TimeLanes extends LitElement {
             ? html`<span class="around" data-at="below"><b>${s.caption ?? ''}</b>${s.note ? html`<span>${s.note}</span>` : nothing}</span>`
             : nothing}`
         : html`${s.changed ? html`<span class="dot"></span>` : nothing}${s.label
-            ? html`<span class="txt long">${s.label}${s.caption ? html`<small>${s.caption}</small>` : nothing}</span>`
-            : nothing}${s.shortLabel ? html`<span class="txt short">${s.shortLabel}</span>` : nothing}${this.labelOverflow === 'below' && s.label
+            ? html`<span class="txt long">${two ? words(s.label) : html`${s.label}${s.caption ? html`<small>${s.caption}</small>` : nothing}`}</span>`
+            : nothing}${s.shortLabel ? html`<span class="txt short">${words(s.shortLabel)}</span>` : nothing}${this.labelOverflow === 'below' && s.label
             ? html`<span class="under">${s.label}</span>`
             : nothing}`;
     return html`<button
@@ -545,9 +560,10 @@ export class TimeLanes extends LitElement {
       ?data-slim=${s.slim}
       ?data-value=${s.value !== undefined}
       ?data-progress=${s.progress !== undefined}
+      ?data-early=${two && s.progress !== undefined && s.progress <= 0.5}
       ?data-overrun=${overrun !== undefined}
       ?data-open-end=${s.openEnd}
-      ?data-flagged=${s.flagged}
+      data-flagged=${s.flagged === 'warning' ? 'warning' : s.flagged ? '' : nothing}
       ?data-selected=${s.selected}
       ?data-late=${s.late}
       ?data-current=${s.current}
@@ -586,7 +602,7 @@ export class TimeLanes extends LitElement {
     const at = pct(scale.at(t));
     const kind = m.kind ?? 'line';
     if (kind === 'line') {
-      return html`<div class="line" data-tone=${m.tone ?? nothing} ?data-dashed=${m.dashed} .style=${`inset-inline-start: ${at}`}></div>`;
+      return html`<div class="line" data-tone=${m.tone ?? nothing} ?data-dashed=${m.dashed} ?data-behind=${m.behind} .style=${`inset-inline-start: ${at}`}></div>`;
     }
     const key = `marker:${m.id}`;
     const focusable = !!m.description;
@@ -723,6 +739,8 @@ export class TimeLanes extends LitElement {
       aria-describedby=${this.summary ? 'summary' : nothing}
       data-labels=${this.labelPlacement}
       data-overflow=${this.labelOverflow}
+      ?data-two=${Number(this.labelLines) === 2}
+      ?data-behind=${this.markers.some((m) => m.behind)}
       ?data-notes=${this.segments.some((s) => s.note)}
       ?data-headless=${headless}
       ?data-wrapped=${this._wrapped}

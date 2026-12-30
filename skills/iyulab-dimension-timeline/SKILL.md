@@ -236,10 +236,11 @@ shifts and weekends arrive as ticks and bands.
 | `lanes` | `Lane[]` | `[]` | Rows: `id`, `label`, `caption`, `group` |
 | `tracks` | `LaneTrack[]` | `[]` | Tracks every lane has, top to bottom (`id`, `size` in px); omitted, one track |
 | `segments` | `LaneSegment[]` | `[]` | Bars: `lane`, `start`, `end`, `track`, `shape`, `tone`, `progress`, `overrunAt`, `slim`, `value`, `label`, `shortLabel`, `caption`, `name`, `description`, `inert` |
-| `markers` | `LaneMarker[]` | `[]` | Points in time: a `line` (default), a `pin` or a `diamond`; `label`, `flag`, `tone`, `dashed`. A pin with `track` stands in that track's row (an events row over the bars); with `description` it takes focus and shows it |
-| `bands` | `LaneBand[]` | `[]` | Stretches behind the bars: `off`, `past`, `window`, `slack`, `clash`, `unknown` |
+| `markers` | `LaneMarker[]` | `[]` | Points in time: a `line` (default), a `pin` or a `diamond`; `label`, `flag`, `tone`, `dashed`, `behind` (the line runs behind the bars). A pin with `track` stands in that track's row (an events row over the bars); with `description` it takes focus and shows it |
+| `bands` | `LaneBand[]` | `[]` | Stretches behind the bars: `off`, `past`, `window`, `slack`, `clash`, `unknown`, `idle` (nothing planned: a block in the row of the bars, in its `tone`, with its label) |
 | `highlight` | `string[] \| null` | `null` | Segment ids to keep at full strength; the others dim |
 | `labelPlacement` (`label-placement`) | `'inside' \| 'around'` | `'inside'` | Text in the bar, or the label above and the caption below it |
+| `labelLines` (`label-lines`) | `1 \| 2` | `1` | `2`: the caption stands under the label, for bars tall enough (`--d-lanes-bar-size`); the caption is cut to the bar |
 | `labelOverflow` (`label-overflow`) | `'hide' \| 'below'` | `'hide'` | A label that fits no way in its bar: left out, or written under the bar |
 | `axisEdge` (`axis-edge`) | `'top' \| 'bottom'` | `'top'` | Where the tick labels sit |
 | `stackBelow` (`stack-below`) | `number` | `0` | Below this width a single lane is drawn as a list; `0` never |

@@ -106,7 +106,7 @@ export interface LaneSegment {
   label?: string;
   /** Text used when `label` does not fit. */
   shortLabel?: string;
-  /** A second line (or a trailing part) inside the bar, dropped first when space runs out. */
+  /** After the label inside the bar, or on a line of its own (`label-lines="2"`); the first to be cut when space runs out. */
   caption?: string;
   /** A quieter line under the caption, drawn when labels sit around the bar (`label-placement="around"`) and, after the caption, in the stacked list. */
   note?: string;
@@ -119,8 +119,11 @@ export interface LaneSegment {
   selected?: boolean;
   /** Changed and not yet saved — a dot at the start. */
   changed?: boolean;
-  /** Something is wrong with it — a danger outline that stays in forced colours. */
-  flagged?: boolean;
+  /**
+   * An outline that stays in forced colours. `true`: something is wrong with it (danger). `'warning'`: the one to look
+   * at — the piece of work another lane is waiting for.
+   */
+  flagged?: boolean | 'warning';
   /** Past its due point — a band at the end. */
   late?: boolean;
   /** `true`: cannot be moved or resized. `'start'`: only its length may change. */
@@ -143,6 +146,8 @@ export interface LaneMarker {
   track?: string;
   tone?: LaneTone;
   dashed?: boolean;
+  /** Runs a line behind the bars, so that it does not cut through their words — the end of a shift, where work may run over. */
+  behind?: boolean;
   /** Text beside the line. Labels that would collide flip to the other side, then step up a row. */
   label?: string;
   /** Draws the label as a flag on the line — a filled chip in the marker's tone — instead of plain text. */
@@ -155,7 +160,8 @@ export interface LaneMarker {
   description?: string;
 }
 
-export type LaneBandKind = 'off' | 'past' | 'window' | 'slack' | 'clash' | 'unknown';
+/** `idle` is a stretch where nothing is planned: a plain block in the row of the bars, in its tone, with its label in it. */
+export type LaneBandKind = 'off' | 'past' | 'window' | 'slack' | 'clash' | 'unknown' | 'idle';
 
 export interface LaneBand {
   id: string;

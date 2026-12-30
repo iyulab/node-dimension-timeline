@@ -84,7 +84,7 @@ export const styles = css`
     border-end-start-radius: 0;
     background: var(--_tone, var(--_ink));
     color: var(--d-lanes-flag-color, var(--_on-ink));
-    line-height: 20px;
+    line-height: 18px; /* no taller than its row: a scrolling parent would cut the top */
     translate: 0 0;
   }
   .mark-label[data-flag][data-tone='warning'] {
@@ -252,6 +252,17 @@ export const styles = css`
     );
     color: var(--_tone-words, var(--_tone, var(--u-success-color-strong, #1B5E20)));
   }
+  .band[data-kind='idle'] {
+    inset-block: auto;
+    top: calc(var(--_pad) + var(--_around, 0px));
+    height: var(--_bar);
+    border-radius: var(--_radius);
+    background: var(--_sunken);
+  }
+  .band[data-kind='idle'][data-tone] {
+    background: color-mix(in srgb, var(--_tone) 14%, var(--_surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--_tone) 40%, var(--_surface));
+  }
   .band[data-kind='clash'] {
     inset-block: 4px;
     border: 1.5px solid var(--_tone, var(--u-danger-color, #D32F2F));
@@ -337,6 +348,10 @@ export const styles = css`
     color: var(--_ink);
     border: 1.5px solid var(--_edge);
   }
+  /* a line behind the bars: they have a face of their own, or it shows through */
+  .root[data-behind] .seg:is([data-shape='outline'], [data-shape='dashed']) {
+    background: var(--_surface);
+  }
   .seg[data-shape='outline'][data-tone='neutral'],
   .seg[data-shape='dashed'][data-tone='neutral'],
   .seg[data-shape='hatched'][data-tone='neutral'] {
@@ -387,6 +402,10 @@ export const styles = css`
     outline: 2px solid var(--u-danger-color, #D32F2F);
     outline-offset: 1px;
   }
+  .seg[data-flagged='warning'] {
+    outline-color: var(--u-warning-color, #FDD835);
+    outline-width: 3px;
+  }
   .seg[data-selected] {
     box-shadow: 0 0 0 2px var(--_surface), 0 0 0 4px var(--_ink);
     z-index: 4;
@@ -430,6 +449,38 @@ export const styles = css`
     font-weight: 400;
     opacity: 0.85;
     margin-inline-start: 6px;
+  }
+  /* two lines: the label at its natural width (measured), the caption under it cut to the bar */
+  .root[data-two] .txt {
+    display: grid;
+    justify-items: start;
+  }
+  .root[data-two] .name-line {
+    width: max-content;
+  }
+  .root[data-two] .txt small {
+    margin: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis; /* ellipsis-ok: the accessible name and the tip carry the caption in full */
+    font-size: var(--d-lanes-caption-size, 0.92em);
+    line-height: 1.35;
+  }
+  .root[data-two] .seg[data-fit='short'] {
+    justify-content: flex-start;
+    padding-inline: 5px 2px;
+  }
+  /* on a hatched bar both lines stand on the plain ground */
+  /* words cover the part still to do: a flat, lighter paint there — stripes would run through them */
+  .root[data-two] .seg[data-progress][data-tone='neutral'] {
+    background: linear-gradient(90deg, var(--_paint) 0 var(--_p), color-mix(in srgb, var(--_paint) 72%, var(--_surface)) var(--_p));
+  }
+  .root[data-two] .seg[data-early] .txt {
+    padding-inline-start: var(--_p);
+  }
+  .root[data-two] .seg[data-shape='hatched'] :is(.name-line, small) {
+    padding-inline-end: 4px;
+    background: var(--_surface);
   }
   /* the short label stays measurable while it is not the one shown */
   .seg .short {
@@ -532,6 +583,9 @@ export const styles = css`
     border-inline-start: 1.5px solid var(--_tone, var(--_ink));
     pointer-events: none;
     z-index: 3;
+  }
+  .line[data-behind] {
+    z-index: 0;
   }
   .line[data-dashed] {
     border-inline-start-style: dashed;
@@ -787,6 +841,10 @@ export const styles = css`
     }
     .line {
       border-color: CanvasText;
+    }
+    .band[data-kind='idle'] {
+      border: 1px dotted CanvasText;
+      box-shadow: none;
     }
     .band[data-kind='clash'] {
       border-color: CanvasText;
