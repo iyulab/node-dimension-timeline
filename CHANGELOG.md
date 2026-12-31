@@ -14,6 +14,8 @@
 
 ### Fixed
 
+- **The stripes of `<d-time-lanes>` show in Firefox** — work that waits (`hatched`), slack and the lighter rest of a bar. Firefox lost most
+  stripes of a repeating gradient whose colour is made with `color-mix()`, and a waiting bar was a flat grey.
 - **The flag of a marker is no taller than its row**; a scrolling parent cut two pixels off its top.
 - **A muted tick of `<d-time-lanes>` can be read.** It was drawn at 60% opacity, a contrast of 2.5:1; it now keeps the colour of the other
   ticks and is set apart by its regular weight.

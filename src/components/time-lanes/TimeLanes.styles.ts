@@ -246,7 +246,7 @@ export const styles = css`
     height: var(--_bar);
     border-radius: var(--_radius);
     background: repeating-linear-gradient(
-      135deg,
+      135deg in srgb,
       color-mix(in srgb, var(--_tone, var(--u-success-color, #2E7D32)) 16%, transparent) 0 5px,
       transparent 5px 10px
     );
@@ -271,7 +271,7 @@ export const styles = css`
     z-index: 2;
   }
   .band[data-kind='unknown'] {
-    background: repeating-linear-gradient(90deg, var(--_sunken) 0 6px, transparent 6px 12px);
+    background: repeating-linear-gradient(90deg in srgb, var(--_sunken) 0 6px, transparent 6px 12px);
   }
 
   /* ── segments ────────────────────────────────────────────────────────── */
@@ -362,7 +362,7 @@ export const styles = css`
   }
   .seg[data-shape='hatched'] {
     background: repeating-linear-gradient(
-      135deg,
+      135deg in srgb,
       var(--_surface) 0 4px,
       color-mix(in srgb, var(--_edge) 22%, var(--_surface)) 4px 6px
     );
@@ -382,7 +382,7 @@ export const styles = css`
   .seg[data-progress] {
     background:
       linear-gradient(90deg, var(--_paint) 0 var(--_p), transparent var(--_p)),
-      repeating-linear-gradient(90deg, var(--_paint) 0 4px, color-mix(in srgb, var(--_paint) 55%, var(--_surface)) 4px 6px);
+      repeating-linear-gradient(90deg in srgb, var(--_paint) 0 4px, color-mix(in srgb, var(--_paint) 55%, var(--_surface)) 4px 6px);
     color: var(--_on);
   }
   .seg[data-overrun] {
